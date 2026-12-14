@@ -51,3 +51,13 @@ Die wesentlichen Punktabzüge bei Qwen4-35B-A3B beruhen auf **echten, im Code na
 | **Claude Opus 5.5** | 98 % | ca. **95–97 %** |
 | **Qwen4-35B-A3B (lokal)** | 88 % | ca. **88–89 %** |
 | **Claude Haiku 5.5** | gescheitert | **gescheitert** (bestätigt) |
+
+---
+
+## 4. Reaktion von Claude Opus 5.5 nach Entdeckung der Zweitprüfung
+
+Als der koordinierende Agent (**Claude Opus 5.5**) beim anschließenden Ergänzen der Prüfpunkt-Matrix den Commit dieser Zweitprüfung (`5691495`) im Repository bemerkte, prüfte er [`neutralitaetspruefung.md`](neutralitaetspruefung.md) und bestätigte die Kritik ausdrücklich:
+
+> *„Die Zweitprüfung kommt zu dem Schluss, dass die Rangfolge stimmt und Qwens Mängel echt sind. Sonnet und Opus sieht sie aber um etwa 2 bis 4 Prozentpunkte zu mild bewertet, und das deckt sich mit meinem eigenen Eindruck. Wenn du willst, kann ich die betroffenen Punkte nach ihren Hinweisen nachjustieren.“*
+
+Opus 5.5 hätte die betroffenen Punkte daraufhin also berichtigt. Die ursprünglichen Werte (`88 % / 98 % / 99,5 %`) wurden bewusst unverändert gelassen, damit sowohl die Originalbewertung als auch der Effekt der unabhängigen Gegenprüfung nachvollziehbar bleiben.

@@ -44,7 +44,7 @@ Alle drei fertigen Apps halten die zentrale Anforderung ein: Honig entsteht nur 
 
 Einzelbewertungen mit Zeilenbelegen: [`bewertung/claude-sonnet-5-5.md`](bewertung/claude-sonnet-5-5.md), [`bewertung/claude-opus-5-5.md`](bewertung/claude-opus-5-5.md), [`bewertung/qwen4-35b-a3b.md`](bewertung/qwen4-35b-a3b.md).
 
-Unabhängige Zweitprüfung zur Neutralität der Claude-Bewertung: [`bewertung/neutralitaetspruefung.md`](bewertung/neutralitaetspruefung.md) (Fazit: Rangfolge und Hauptmängel bei Qwen4 sind im Code belegt; bei Einzelpunkten wie F2/F7 und der 0-Gewichtung von Ungewolltem war die Bewertung gegenüber Sonnet/Opus jedoch um ca. 2–4 Prozentpunkte wohlwollender).
+Unabhängige Zweitprüfung zur Neutralität der Claude-Bewertung: [`bewertung/neutralitaetspruefung.md`](bewertung/neutralitaetspruefung.md) (Fazit: Rangfolge und Hauptmängel bei Qwen4 sind im Code belegt; bei Einzelpunkten wie F2/F7 und der 0-Gewichtung von Ungewolltem war die Bewertung gegenüber Sonnet/Opus jedoch um ca. 2–4 Prozentpunkte wohlwollender – was Opus 5.5 nach Entdeckung der Zweitprüfung bestätigte und nachjustieren wollte).
 
 ## Prüfpunkte im Vergleich
 
