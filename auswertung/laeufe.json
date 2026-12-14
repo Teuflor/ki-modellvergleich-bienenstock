@@ -7,11 +7,16 @@
   "agent": "pi 1.9.1",
   "engine": "Basalt 0.7.3",
   "gpu": "RTX 5080 16 GB",
+  "kontext": "256K",
   "denken": "high",
   "datei_ergebnis": "bienenstock_qwen4-35b-a3b_pi_basalt_rtx5080.html",
-  "qualitaet": "89,5 %",
+  "qualitaet": "98,5 %",
   "bewertung": "qwen4-35b-a3b.md",
-  "review_ab_zeile": 160
+  "phasen": [
+   {"label": "Ersterstellung", "von": 0, "bis": 160, "qualitaet": "88,5 %", "zeilen": 2421},
+   {"label": "Blind-Review (ohne Hinweis)", "von": 160, "bis": 220, "qualitaet": "→ 89,5 %", "zeilen": 2435},
+   {"label": "Debug-Lauf (mit Hinweisen)", "von": 220, "bis": null, "qualitaet": "→ 98,5 %", "zeilen": null}
+  ]
  },
  {
   "name": "opus",
@@ -21,6 +26,7 @@
   "agent": "Claude Code",
   "engine": "Anthropic API (Cloud)",
   "gpu": "– (Cloud)",
+  "kontext": "1M (CC: 400K)",
   "denken": "high",
   "datei_ergebnis": "bienenstock_claude-opus-5-5_claude-code.html",
   "qualitaet": "96,5 %",
@@ -34,6 +40,7 @@
   "agent": "Claude Code",
   "engine": "Anthropic API (Cloud)",
   "gpu": "– (Cloud)",
+  "kontext": "1M (CC: 400K)",
   "denken": "high",
   "datei_ergebnis": "bienenstock_claude-sonnet-5-5_claude-code.html",
   "qualitaet": "96,5 %",
@@ -47,6 +54,7 @@
   "agent": "Claude Code",
   "engine": "Anthropic API (Cloud)",
   "gpu": "– (Cloud)",
+  "kontext": "1M (CC: 400K)",
   "denken": "high",
   "datei_ergebnis": "",
   "qualitaet": "",
@@ -62,6 +70,7 @@
   "agent": "Antigravity",
   "engine": "Google Cloud",
   "gpu": "– (Cloud)",
+  "kontext": "1M",
   "denken": "high",
   "datei_ergebnis": "bienenstock_gemini-4-hydrogen_antigravity.html",
   "qualitaet": "97,5 %",
@@ -76,6 +85,7 @@
   "agent": "Antigravity",
   "engine": "Google Cloud",
   "gpu": "– (Cloud)",
+  "kontext": "1M",
   "denken": "high",
   "datei_ergebnis": "bienenstock_gemini-4-neon_antigravity.html",
   "qualitaet": "97,5 %",

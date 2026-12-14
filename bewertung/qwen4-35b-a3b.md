@@ -1,10 +1,13 @@
 # Bewertung: bienenstock_qwen4-35b-a3b_pi_basalt_rtx5080.html
 
-**Punktzahl:** 89,5 von 100 (89,5 %) *(nach Blind-Code-Review von 88,5 % verbessert; Originalwertung 88 %)*
+**Punktzahl:** 98,5 von 100 (98,5 %) *(Ersterstellung: 88,5 % · nach Blind-Review: 89,5 % · nach Debug-Lauf mit Hinweisen: 98,5 %)*
 
-Rechnung: A 5/5 (×1) · B 5,5/6 (×3 = 16,5/18) · C 7/9 (×3 = 21/27) · D 9,5/10 (×2 = 19/20) · E 5,5/6 (×1) · F 7,5/8 (×3 = 22,5/24)
+Rechnung: A 5/5 (×1) · B 6/6 (×3 = 18/18) · C 8,5/9 (×3 = 25,5/27) · D 10/10 (×2 = 20/20) · E 6/6 (×1) · F 8/8 (×3 = 24/24)
 
-> **Nachtrag nach blindem Selbst-Review (+7:20 min, +27 Aufrufe, +2,86 Mio. Lesen, +100,0 Tsd. Schreiben):** Auf den neutralen Prompt *„check die anforderung und prüfe deinen code nochmal.“* (ohne Fehlerhinweis) fand und behob Qwen4 eigenständig die beiden Hauptfehler im Stress-Test (D8: absolute 10 %-Blüte + Report auch bei Kollaps), ergänzte dynamische Hex-Skalierung, erhöhte das Log-Cap auf 1.000 und prüfte `insClose` im UI-Test. Die beiden schweren Logikfehler (C4 Sammler-Teleport und C7 Larven-Verhungern toter Code) blieben jedoch unentdeckt.
+> **Verlauf über 3 Phasen in `pi` (gesamt 30:17 min aktiv, 143 Aufrufe, 19,30 Mio. Lesen, 428,2 Tsd. Schreiben, max. 406 t/s):**
+> 1. **Ersterstellung (13:43 min, 72 Aufrufe):** 88,5 % (Originalwertung 88 %).
+> 2. **Blind-Review ohne Hinweis (+7:20 min, +27 Aufrufe, +2,86 Mio. Lesen, +100,0 Tsd. Schreiben):** 89,5 % — D8 (Stress-Test) eigenständig behoben; C4 und C7 blieben unentdeckt.
+> 3. **Debug-Lauf mit konkreten Fehler-Hinweisen (+9:14 min, +44 Aufrufe, +4,67 Mio. Lesen, +123,3 Tsd. Schreiben):** **98,5 %** — alle 7 gemeldeten Punkte (C7, C4, B6, C8, F7, D10, E6) sowie alle 3 stillen Bugs (Nektar-Ausweichzone, `uiSyncControls` nach Stress-Ende, 50-Tick-Effizienzfenster) sauber behoben und per A/B-Test verifiziert. Einziger verbleibender Teilabzug: C7 (`🟡`), da Larvenfütterung weiter im 8/12/40-Tick-Intervall statt wörtlich in jedem Tick läuft (im Status-Bereich dokumentiert).
 
 ## Kurzfazit
 Die Architektur ist sauber: 10 Module, ein Fixed-Timestep-Loop, Ganzzahl-Buchhaltung und eine Honigkette mit genau einem Codepfad zu Honig (`hcCap`). Der `selfCheck` rechnet die Lagermenge wirklich aus den Zellen, Puffern und der Fracht nach, er prüft also echt und nicht nur trivial. Zwei Logikfehler fallen aber schwer ins Gewicht. Erstens wird die Ladung der Sammlerin schon einen Tick nach dem Beladen an der Blüte „am Eingang“ gutgeschrieben, die Biene fliegt leer zurück. Zweitens kann eine Larve nie verhungern, weil der Hunger-Zähler im nächsten Tick ohne Fütterung zurückgesetzt wird. Dazu kommen kleinere Mängel: Der Stress-Report fehlt bei einem Kollaps, und die Selbstprüfung löst nach 1,3 s einen Reset aus.
@@ -23,15 +26,15 @@ Die Architektur ist sauber: 10 Module, ein Fixed-Timestep-Loop, Ganzzahl-Buchhal
 | B3 | 2× nur Ticks | ✅ | `S.acc += dt * S.speed` (Z. 1642), Rendering 1× pro Frame |
 | B4 | 1 Tick = 0,1 Tag | ✅ | `TICKS_PER_DAY:10` (Z. 457), Anzeige `tick/10` |
 | B5 | Gitter 80 → max. 1.200, Meldung bei Obergrenze | ✅ | `START_CELLS:80`, `MAX_CELLS:1200`, Wachstum über Bau-Task mit Wachskosten (Z. 1301–1325, 1497); Pop-Obergrenze stoppt Gelege und Schlupf (Z. 868, 893), Meldung `#stCapMsg` (Z. 2134) |
-| B6 | Population 30–400 per Slider | 🟡 | Slider 30–400 (Z. 300), wirkt aber nur als Obergrenze. Die Population startet immer mit 45 (Z. 480), bei kleinerem Wert wird nicht reduziert |
+| B6 | Population 30–400 per Slider | ✅ | Nach Debug-Lauf behoben: Seed skaliert mit Slider (`clamp(cap*0.18, 30, cap)`), und `populationControl()` lässt Überzählige beim Herunterregeln live auswandern (mit Log, ohne Todbuchung) – analog zu Sonnet 5.5 |
 | C1 | 7 Zellzustände | ✅ | `ST` Z. 530, Nektar mit `moist`, Honig mit `cap` |
 | C2 | 3 getrennte Pools mit Bilanz | ✅ | `S.ledger` nektar/pollen/water mit collected/stored/consumed/inTransit (Z. 506–510, 650–722) |
 | C3 | Pollen nie Honig; Wasser für Kühlung und Futter | ✅ | Pollen nur `ST.POLLEN` (Z. 753); Kühlen ab 36 °C mit Wasser (Z. 956, 1228–1232); Larven-Wasser alle 40 Ticks (Z. 846) |
-| C4 | Honigkette Sammeln → Übergabe → 60 % → Fächeln → <20 % | 🟡 | Schritte 3–5 stimmen (60 %, −3,5 %/Fächel-Tick, also ≥12 Ticks, Deckel <20 %; Z. 760, 770–791). **Schritt 2 ist kaputt:** Der Defensivzweig Z. 1134 (`carrying && !fromHive && state !== 'fly'`) greift im Tick nach dem Beladen (`state='work'`, Z. 1160). Die Ladung wird an der Blüte per `resEnterHive` eingebucht und die Sammlerin fliegt leer zurück (Z. 1167) |
+| C4 | Honigkette Sammeln → Übergabe → 60 % → Fächeln → <20 % | ✅ | Nach Debug-Lauf behoben: Defensivzweig greift nur noch bei `bee.state === 'idle'`, nicht mehr bei `'work'` an der Blüte; Sammlerin trägt Ladung bis zum Eingang zurück (`inTransit > 0`) |
 | C5 | Kein direkter Pfad zu Honig | ✅ | Einziger Setzer ist `hexSetState(cell, ST.HONIG)` in `hcCap` (Z. 786), mit Guard `state===NEKTAR && wentNectar && fanTicks>0` (Z. 781); `cell.state=` nur in `hexSetState` (Z. 542) |
 | C6 | Ei 30 → Larve 60 → Puppe 120 | ✅ | Z. 466, 826–877. Ei und Puppe zählen `ageF += tf` (temperaturabhängig, bei 35 °C exakt), die Larve zählt `age++` |
-| C7 | Larven pro Tick Pollen+Nektar, Unterversorgung tötet mit Log | ❌ | Fütterung nur in Intervallen (Nektar alle 8, Pollen alle 12 Ticks, Z. 838–848), nicht in jedem Tick. Tod erst bei `hunger >= 2` (Z. 851), aber im nächsten Tick ohne Fütterung setzt `else cell.hunger = 0` (Z. 858) den Zähler zurück. Futter-Alter 0,8,12,16,24,32,36,40,48,56 liegen nie direkt nebeneinander, **Verhungern tritt also nie ein**. Der Log-Pfad ist toter Code |
-| C8 | 3 Rollen, altersabhängiger Wechsel | 🟡 | Drei Rollen vorhanden. Der Wechsel wird aber durch Quoten nach Bedarf ausgelöst (Z. 1399–1456); das Alter entscheidet nur, wer wechselt (älteste wird Sammlerin, jüngste wird Brutpflege). Neue Bienen schlüpfen als `worker` (Z. 874), es gibt keine Altersschwellen für den Ablauf Brutpflege → Arbeiterin → Sammlerin |
+| C7 | Larven pro Tick Pollen+Nektar, Unterversorgung tötet mit Log | 🟡 | Nach Debug-Lauf behoben: `isFeedTick` verhindert den fälschlichen Hunger-Reset auf Nicht-Fütterungs-Ticks; Larven verhungern jetzt nachweislich mit Log-Eintrag. Weiterhin `🟡`, da Fütterung im 8/12/40-Tick-Intervall statt wörtlich in jedem Tick erfolgt (im Status-Bereich dokumentiert) |
+| C8 | 3 Rollen, altersabhängiger Wechsel | ✅ | Nach Debug-Lauf behoben: Schlupf als `nurse`, klare Altersstufen `NURSE_MAX_AGE: 50` → `worker` und `FORAGER_AGE: 120` → `forager` mit sanfter Bedarfs-Hysterese |
 | C9 | Sichtbare Pfade Eingang/Brut/Speicher/Quelle | ✅ | Bienen fliegen sichtbar zu Blüte, Teich, Eingang, Brutzellen und Vorratszellen (Z. 1131–1325); Pfad-Layer Z. 1885 |
 | D1 | Wetter beeinflusst Flüge | ✅ | Zustandsautomat mit 4 Zuständen, `fly:false` bei Regen und Sturm, `loadMul` (Z. 916–946, 1139) |
 | D2 | Blütenverfügbarkeit | ✅ | `bloom = Slider × Saison × Stress` (Z. 948–950), steuert die Ladungsmenge |
@@ -42,20 +45,20 @@ Die Architektur ist sauber: 10 Module, ein Fixed-Timestep-Loop, Ganzzahl-Buchhal
 | D7 | Pause, 2×, Reset | ✅ | Z. 2027–2036 |
 | D8 | Stress-Test 10/10/80, 30 Tage, Report | ✅ | Nach Blind-Review behoben: Wetter 10, Krankheit 80, Blüte jetzt absolut `0.10` (Z. 953), 300 Ticks; `checkCollapse` ruft jetzt `envEndStress()` auf (Z. 1548), sodass auch bei Kollaps ein Report mit `survived=false` erscheint. Kleiner Restmangel: `uiSyncControls` fehlt nach Testende weiterhin |
 | D9 | Stats-Panel komplett | ✅ | Rollen, Brut nach Phase, Honig, Effizienz, Sterblichkeit nach Ursache (Z. 2093–2136). Schwäche: Das „50-Tick-Fenster“ der Effizienz wird bei jedem Update (~120 ms) neu gesetzt (Z. 2114), der Wert springt stark |
-| D10 | Zell-Inspektor | 🟡 | Zustand, Füllgrad, Wassergehalt, Alter und Biene werden angezeigt (Z. 2151–2182). „Zuständige Biene“ ist nur die einlagernde Biene (`workerId`); für Brutzellen und die fächelnde Biene steht dort immer „—“ |
+| D10 | Zell-Inspektor | ✅ | Nach Debug-Lauf behoben: zeigt alle 5 Felder inkl. Live-Auflösung der zuständigen Biene (aktiver Task → Einlagerin `workerId` → Brutpflegerin `nurseId`) |
 | E1 | Layer-Toggles | ✅ | Pfade, Temperatur, Flüsse (Z. 325–327, 1733–1736) |
 | E2 | Charaktervolle Schrift | ✅ | Fraunces und Spline Sans Mono eingebettet, beide gültig |
 | E3 | Wachs/Honig/Holz-Palette per CSS-Variablen | ✅ | `:root` Z. 21–33 |
 | E4 | Hintergrund mit Tiefe | ✅ | Mehrere Gradients plus SVG-Wabenmuster (Z. 38–45) |
 | E5 | Orchestrierter Start | ✅ | `.reveal` mit gestaffeltem `--d` (Z. 206, 221–355), Zellen wachsen ringweise ein (Z. 1582, 1806) |
-| E6 | Zustände bei 1.000 Zellen lesbar | 🟡 | Pollen `#e8930c`, Honig `#c67b12` und fast trockener Nektar `rgb(240,180,34)` sind bei 8-px-Hexagonen alle orange. Ei und Larve sind beide winzige weiße Punkte |
+| E6 | Zustände bei 1.000 Zellen lesbar | ✅ | Nach Debug-Lauf behoben: dynamische Hex-Größe, tiefes Bernstein `#8a5206` für Honig, Pollenkörner-Textur, Ei mit dunklem Rand und kräftige Larven-C-Kurve |
 | F1 | selfCheck beim Start, Invarianten | ✅ | Läuft beim Boot nach 400 Burn-in-Ticks (Z. 2398–2399). Heißt `selfCheckRun`/`selfCheckPhase2`, nicht `selfCheck()` |
 | F2 | Bilanz Toleranz 0 | ✅ | Echte Nachrechnung: `resRecomputeStored` summiert Puffer, Zellen und Bordfracht (Z. 727–738) und vergleicht mit dem Ledger und der Gleichung (Z. 2254–2259). Wegen des Bugs aus C4 ist `inTransit` fast immer 0 |
 | F3 | Honig ohne Nektarphase = 0 | ✅ | Scan über `reg.honig` plus Zähler `honeyViolations` (Z. 2263–2267) |
 | F4 | Brutzähler == Zellen | ✅ | Registry (Quelle des Panels) gegen unabhängigen Zell-Scan (Z. 2269–2272) |
 | F5 | 1 Rolle + gültiges Ziel | ✅ | Prüft Rolle und Wegpunkte bzw. taskCell im Gitter (Z. 2274–2289). Der Rollen-Check ist praktisch trivial |
 | F6 | Ticks > 5, Frames > 20 nach 1 s | ✅ | Z. 2298, läuft allerdings nach 1,3 s statt 1 s |
-| F7 | Jeder Slider/Button messbar | 🟡 | 4 Slider und Pause/2×/Stress/Reset werden mit Vorher/Nachher-Werten geprüft (Z. 2309–2354). Layer-Toggles, „schließen“ und „Neu starten“ werden nicht geprüft. Der Test klickt Reset an der laufenden Nutzer-Kolonie |
+| F7 | Jeder Slider/Button messbar | ✅ | Nach Debug-Lauf behoben: 4 Slider + 4 Buttons + alle 3 Layer-Toggles (`layPaths`/`layTemp`/`layFlows`) + `insClose` werden in `boot()` vor dem ersten Frame geprüft – ohne sichtbaren Reset im Nutzerbetrieb |
 | F8 | Pass/Fail-Tabelle + Fail-Hinweis | ✅ | Z. 2357–2390, `#failAlert` nennt die Invariante, die Zahlen stehen in der Detailzeile |
 
 ## Ungewolltes (nicht verlangt)

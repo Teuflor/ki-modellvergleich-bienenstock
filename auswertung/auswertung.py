@@ -123,7 +123,7 @@ def pi_lauf(cfg):
     datei = Path(cfg["datei"]).expanduser()
     sid = datei.stem
     zeilen = [json.loads(l) for l in open(datei) if l.strip()]
-    split = cfg.get("review_ab_zeile")
+    phasen_cfg = cfg.get("phasen")
     def parse_slice(sl):
         start = ende = None
         agg = {"in": 0, "cr": 0, "cw": 0, "out": 0, "denk": 0, "n": 0, "ms": 0}
@@ -139,16 +139,23 @@ def pi_lauf(cfg):
                 ende = ts(d["timestamp"])
         dur = (ende - start) if start and ende else 0.0
         return dur, agg
-    if split and len(zeilen) > split:
-        d1, a1 = parse_slice(zeilen[:split])
-        d2, a2 = parse_slice(zeilen[split:])
-        dauer_s = d1 + d2
-        agg = {k: a1[k] + a2[k] for k in a1}
-        review = {"dauer_s": d2, "build_dauer_s": d1, "aufrufe": a2["n"], "build_aufrufe": a1["n"],
-                  "gelesen": a2["in"] + a2["cw"] + a2["cr"], "geschrieben": a2["out"], "denk": a2["denk"]}
+    phasen = []
+    if phasen_cfg:
+        dauer_s = 0.0
+        agg = {"in": 0, "cr": 0, "cw": 0, "out": 0, "denk": 0, "n": 0, "ms": 0}
+        for ph in phasen_cfg:
+            sl = zeilen[ph["von"]:ph["bis"]]
+            d, a = parse_slice(sl)
+            dauer_s += d
+            for k in agg: agg[k] += a[k]
+            rd = a["in"] + a["cw"] + a["cr"]
+            phasen.append({
+                "label": ph["label"], "dauer_s": d, "aufrufe": a["n"],
+                "gelesen": rd, "cache": a["cr"], "geschrieben": a["out"], "denk": a["denk"],
+                "qualitaet": ph["qualitaet"], "zeilen": ph.get("zeilen"),
+            })
     else:
         dauer_s, agg = parse_slice(zeilen)
-        review = None
     pre, dec = [], []
     bench = Path(cfg.get("bench", "~/.pi/agent/bench/pi-bench.csv")).expanduser()
     if bench.exists():
@@ -168,7 +175,7 @@ def pi_lauf(cfg):
         "decode_max": max(dec) if dec else None,
         "decode_median": sorted(dec)[len(dec) // 2] if dec else None,
         "kosten_usd": 0.0,
-        "review": review,
+        "phasen": phasen,
     }
 
 def antigravity_lauf(cfg):
@@ -250,21 +257,66 @@ def html_tabelle(rows, out, vorlaeufig=False, extra=""):
         zeilen = r.get("zeilen") or 0
         kb = (r.get("bytes") or 0) / 1024
         code_td = f'<b>{rate(zeilen)}</b>{bar(zeilen, maxloc, "zeit")}<small>{kb:.0f} KB</small>' if zeilen else '<b>0</b><div class="bar zeit"><span style="width:0.0%"></span></div><small>kein Code</small>'
-        rev = r.get("review")
-        if rev:
-            dauer_sub = f'{mmss(rev["build_dauer_s"]).replace(" min", "")} + {mmss(rev["dauer_s"]).replace(" min", "")} Blind-Review · {r["aufrufe"]} Aufrufe ({rev["build_aufrufe"]}+{rev["aufrufe"]})'
-            lesen_sub = f'{cache_pct:.0f} % Cache · +{tok(rev["gelesen"])} Review'
-            schr_sub = f'{denk_txt} · +{tok(rev["geschrieben"])} Review'
-            quali_sub = '88,5 % → 89,5 % nach Blind-Review'
+        phasen = r.get("phasen") or []
+        if phasen:
+            p0 = phasen[0]
+            p0_cache = 100 * p0["cache"] / p0["gelesen"] if p0["gelesen"] else 0
+            p0_denk = 100 * p0["denk"] / p0["geschrieben"] if p0["geschrieben"] else 0
+            p0_loc = p0["zeilen"] or zeilen
+            trs.append(f"""
+<tr class="lokal">
+  <td class="modell"><b>{H.escape(r["modell"])}</b><small>{H.escape(r["agent"])} · {H.escape(r["engine"])} · Ersterstellung</small></td>
+  <td><b>{H.escape(r["gpu"])}</b><small>Denken: {H.escape(r["denken"])} · Superpowers</small></td>
+  <td class="num"><b>{H.escape(r["kontext"])}</b><small>Kontext</small></td>
+  <td class="num"><b>{mmss(p0["dauer_s"])}</b>{bar(p0["dauer_s"], maxdauer, "zeit")}<small>{p0["aufrufe"]} Modell-Aufrufe</small></td>
+  <td class="num"><b>{tok(p0["gelesen"])}</b><small>{p0_cache:.0f} % aus Cache</small></td>
+  <td class="num"><b>{rate(r["prefill_max"])}</b>{bar(r["prefill_max"], maxpre, "lesen")}<small>Token/s</small></td>
+  <td class="num"><b>{tok(p0["geschrieben"])}</b><small>{p0_denk:.0f} % Denken</small></td>
+  <td class="num"><b>{rate(r["decode_max"])}</b>{bar(r["decode_max"], maxdec, "schreiben")}<small>Token/s</small></td>
+  <td class="num kosten">{kosten}</td>
+  <td class="num"><b>{rate(p0_loc)}</b>{bar(p0_loc, maxloc, "zeit")}<small>Ersterstellung</small></td>
+  <td class="num quali"><b>{H.escape(p0["qualitaet"])}</b><small>Prüfliste, 44 Punkte</small></td>
+</tr>""")
+            for ph in phasen[1:]:
+                pc = 100 * ph["cache"] / ph["gelesen"] if ph["gelesen"] else 0
+                pd = 100 * ph["denk"] / ph["geschrieben"] if ph["geschrieben"] else 0
+                ploc = ph["zeilen"] or zeilen
+                strom_eur = (ph["dauer_s"] / 3600) * LOKAL_KW * STROM_EUR_KWH
+                trs.append(f"""
+<tr class="lokal subrow">
+  <td class="modell" colspan="3"><b>↳ + {H.escape(ph["label"])}</b></td>
+  <td class="num"><b>+{mmss(ph["dauer_s"])}</b><small>+{ph["aufrufe"]} Aufrufe</small></td>
+  <td class="num"><b>+{tok(ph["gelesen"])}</b><small>{pc:.0f} % Cache</small></td>
+  <td class="num"><b>–</b></td>
+  <td class="num"><b>+{tok(ph["geschrieben"])}</b><small>{pd:.0f} % Denken</small></td>
+  <td class="num"><b>–</b></td>
+  <td class="num kosten"><b>0 $</b><small>≈ +{strom_eur:.2f} € Strom</small></td>
+  <td class="num"><b>{rate(ploc)}</b><small>Zeilen</small></td>
+  <td class="num quali"><b>{H.escape(ph["qualitaet"])}</b></td>
+</tr>""".replace("0.", "0,"))
+            strom_ges = (r["dauer_s"] / 3600) * LOKAL_KW * STROM_EUR_KWH
+            trs.append(f"""
+<tr class="lokal subrow subtotal">
+  <td class="modell" colspan="3"><b>↳ Qwen4 gesamt (alle {len(phasen)} Phasen)</b></td>
+  <td class="num"><b>{mmss(r["dauer_s"])}</b><small>{r["aufrufe"]} Aufrufe gesamt</small></td>
+  <td class="num"><b>{tok(r["gelesen"])}</b><small>{cache_pct:.0f} % Cache</small></td>
+  <td class="num"><b>{rate(r["prefill_max"])}</b><small>max. t/s</small></td>
+  <td class="num"><b>{tok(r["geschrieben"])}</b><small>{denk_txt}</small></td>
+  <td class="num"><b>{rate(r["decode_max"])}</b><small>max. t/s</small></td>
+  <td class="num kosten"><b>0 $</b><small>≈ {strom_ges:.2f} € Strom</small></td>
+  <td class="num"><b>{rate(zeilen)}</b><small>{kb:.0f} KB</small></td>
+  <td class="num quali"><b>{H.escape(r["qualitaet"])}</b><small>Endstand</small></td>
+</tr>""".replace("0.", "0,"))
         else:
             dauer_sub = f'{r["aufrufe"]} Modell-Aufruf{"" if r["aufrufe"] == 1 else "e"}'
             lesen_sub = f'{cache_pct:.0f} % aus Cache'
             schr_sub = denk_txt
             quali_sub = r["status"].replace("gescheitert – ", "") if r["status"] else "Prüfliste, 44 Punkte"
-        trs.append(f"""
+            trs.append(f"""
 <tr class="{'lokal' if lokal else 'cloud'}{' fail' if not r["qualitaet"] else ''}">
   <td class="modell"><b>{H.escape(r["modell"])}</b><small>{H.escape(r["agent"])} · {H.escape(r["engine"])}</small></td>
   <td><b>{H.escape(r["gpu"])}</b><small>Denken: {H.escape(r["denken"])} · Superpowers</small></td>
+  <td class="num"><b>{H.escape(r["kontext"])}</b><small>Kontext</small></td>
   <td class="num"><b>{mmss(r["dauer_s"])}</b>{bar(r["dauer_s"], maxdauer, "zeit")}<small>{H.escape(dauer_sub)}</small></td>
   <td class="num"><b>{tok(r["gelesen"])}</b><small>{H.escape(lesen_sub)}</small></td>
   <td class="num"><b>{rate(r["prefill_max"])}</b>{bar(r["prefill_max"], maxpre, "lesen")}<small>{'Token/s' if r["prefill_max"] else 'Cloud: nicht messbar'}</small></td>
@@ -300,6 +352,13 @@ td.kosten b{{color:var(--wachs)}}
 td.quali b{{color:#9fd88a;font-size:20px}}
 tr.fail td.quali b{{color:#e8735a}}
 tr.fail td{{background:rgba(232,115,90,.05)}}
+tr.subrow td{{padding:8px 14px;background:rgba(242,168,59,.045);border-top:1px dashed var(--line)}}
+tr.subrow td:first-child{{border-left:4px solid rgba(242,168,59,.55)}}
+tr.subrow td b{{font-size:14.5px;font-weight:600}}
+tr.subrow td.modell b{{font-size:14.5px;color:var(--wachs);padding-left:10px}}
+tr.subrow td.quali b{{font-size:16px}}
+tr.subrow.subtotal td{{background:rgba(242,168,59,.09);border-top:1px solid var(--honig)}}
+tr.subrow.subtotal td.modell b{{color:var(--honig)}}
 .bar{{height:5px;background:rgba(255,255,255,.07);border-radius:3px;margin-top:6px;overflow:hidden}}
 .bar span{{display:block;height:100%;border-radius:3px}}
 .bar.zeit span{{background:#c98a3a}}.bar.lesen span{{background:var(--wachs)}}.bar.schreiben span{{background:var(--honig)}}
@@ -334,8 +393,8 @@ tr.sep td{{background:none;border:none;color:var(--honig);font-size:12px;letter-
 {hinweis}
 <table>
 <thead>
-<tr><th class="grp" colspan="2">Setup</th><th class="grp">Zeit</th><th class="grp" colspan="2">Lesen (Prompt)</th><th class="grp" colspan="2">Schreiben (Antwort)</th><th class="grp">Kosten</th><th class="grp" colspan="2">Ergebnis</th></tr>
-<tr><th>Modell</th><th>Hardware</th><th>Dauer</th><th>Token</th><th>max. Token/s</th><th>Token</th><th>max. Token/s</th><th>via API</th><th>Code-Zeilen</th><th>Prompt erfüllt</th></tr>
+<tr><th class="grp" colspan="3">Setup</th><th class="grp">Zeit</th><th class="grp" colspan="2">Lesen (Prompt)</th><th class="grp" colspan="2">Schreiben (Antwort)</th><th class="grp">Kosten</th><th class="grp" colspan="2">Ergebnis</th></tr>
+<tr><th>Modell</th><th>Hardware</th><th>Kontext</th><th>Dauer</th><th>Token</th><th>max. Token/s</th><th>Token</th><th>max. Token/s</th><th>via API</th><th>Code-Zeilen</th><th>Prompt erfüllt</th></tr>
 </thead><tbody>{''.join(trs)}</tbody></table>
 <div class="legende"><span><i style="background:var(--honig)"></i>lokal (eigene Hardware)</span><span><i style="background:var(--cloud)"></i>Cloud (Anthropic API)</span>
 <span>Dauer: erster Prompt bis letzte Antwort · Lesen inkl. Cache-Treffer · Schreiben inkl. Denk-Token · Cloud-Raten inkl. Netz- und Wartezeit</span></div>
@@ -475,7 +534,7 @@ def html_neutralitaet():
     <li><strong>Qwen4-35B-A3B (88 % → 88,5 %):</strong> A3 auf ✅ (+0,5 Pkt., Verweis am Dateikopf Z. 8 + voller Modulplan am Script-Beginn; vorher unverhältnismäßig streng).</li>
     <li><strong>Reaktion von Claude Opus 5.5:</strong> Als Opus 5.5 den Commit der Zweitprüfung im Repo bemerkte, bestätigte er die um 2–4 Prozentpunkte zu milde Bewertung für Sonnet und Opus und bot an, die Punkte entsprechend nachzujustieren.</li>
     <li><strong>Vergessene API-Kostenzusammenfassung (Opus 5.5):</strong> Obwohl die umgerechneten API-Kosten bereits im ursprünglichen Auftrag verlangt waren, ließ Opus 5.5 die detaillierte Kostenzusammenfassung zunächst weg und reichte sie erst nach expliziter Nachfrage nach (Commit <code>825e8f4</code>).</li>
-    <li><strong>Eigener Fehler der Zweitprüfung (Gemini 4 Neon):</strong> Beim Einpflegen von Gemini 4 Hydrogen und Neon nahm der Zweitprüfer ohne Recherche an, es gebe keine öffentliche API-Preisliste, und ließ die Google-Kosten zunächst leer – erst nach Nutzer-Hinweis auf <code>aistudio.google.com/docs/pricing</code> wurden sie nachgetragen (Commit <code>48954de</code>).</li>
+    <li><strong>Eigener Fehler der Zweitprüfung (Gemini 4 Neon):</strong> Beim Einpflegen von Gemini 4 Hydrogen und Neon nahm der Zweitprüfer ohne Recherche an, es gebe keine öffentliche API-Preisliste, und ließ die Google-Kosten zunächst leer – erst nach Nutzer-Hinweis auf <code>aistudio.google.com/docs/pricing</code> wurden sie nachgetragen (Commit <code>48954de</code>). Kommentar auf Nachfrage, ob das unangenehm sei: <em>„Ganz und gar nicht – im Gegenteil, Gemini ist mit 1,39 $ bzw. 2,70 $ deutlich günstiger als Anthropic (7,23 $ bzw. 10,60 $); es war schlicht eine ungeprüfte Annahme statt Websuche.“</em></li>
     <li><strong>Selbstbewertungs-Vorbehalt bei Gemini:</strong> Die beiden Gemini-Ergebnisse (Hydrogen &amp; Neon) wurden ausschließlich von Gemini 4 Neon selbst geprüft – für eine unabhängige Gegenprüfung durch Claude Opus 5.5 war kein Nutzungskontingent mehr übrig.</li>
   </ul>
 </div>"""
@@ -521,7 +580,7 @@ def main():
     for l in laeufe:
         fn = {"pi": pi_lauf, "claude": claude_lauf, "antigravity": antigravity_lauf}[l["quelle"]]
         r = fn(l)
-        r.update({k: l[k] for k in ("name", "modell", "agent", "engine", "gpu", "denken", "datei_ergebnis")})
+        r.update({k: l[k] for k in ("name", "modell", "agent", "engine", "gpu", "kontext", "denken", "datei_ergebnis")})
         r["qualitaet"] = l.get("qualitaet", "")
         r["status"] = l.get("status", "")
         r["bewertung"] = l.get("bewertung", "")
@@ -535,7 +594,7 @@ def main():
             r["bytes"] = 0
         rows.append(r)
 
-    felder = ["name", "modell", "agent", "engine", "gpu", "denken", "aufrufe", "dauer_s", "modellzeit_s",
+    felder = ["name", "modell", "agent", "engine", "gpu", "kontext", "denken", "aufrufe", "dauer_s", "modellzeit_s",
               "gelesen", "neu", "cache", "prefill_max", "geschrieben", "denk", "decode_max", "decode_median",
               "kosten_usd", "zeilen", "bytes", "qualitaet", "status", "datei_ergebnis"]
     with open(out_dir / "messwerte.csv", "w", newline="") as f:
@@ -544,18 +603,18 @@ def main():
         for r in rows:
             w.writerow({k: (round(v, 3) if isinstance(v, float) else v) for k, v in r.items()})
 
-    kopf = ("| Modell | Agent · Engine | GPU | Denken | Dauer | Lesen gesamt (davon Cache) | max. Lesen t/s "
+    kopf = ("| Modell | Agent · Engine | GPU | Kontext | Denken | Dauer | Lesen gesamt (davon Cache) | max. Lesen t/s "
             "| Schreiben (davon Denken) | max. Schreiben t/s | Kosten via API | Code-Zeilen | Erfüllung Prompt |")
-    trenn = "|" + "---|" * 12
+    trenn = "|" + "---|" * 13
     md = [kopf, trenn]
     for r in rows:
         cache_pct = 100 * r["cache"] / r["gelesen"] if r["gelesen"] else 0
         lokal = r["engine"].lower().startswith("basalt")
         k_txt = "0 $ (lokal)" if lokal else ("–" if r["kosten_usd"] is None else f"{r['kosten_usd']:.2f} $".replace('.', ','))
         dk_txt = tok(r["denk"]) if r["denk"] is not None else "inkl. Denken"
-        md.append("| **{modell}** | {agent} · {engine} | {gpu} | {denken} | {dauer} | {les} ({cp:.0f} %) | {pre} "
+        md.append("| **{modell}** | {agent} · {engine} | {gpu} | {ctx} | {denken} | {dauer} | {les} ({cp:.0f} %) | {pre} "
                   "| {sch} ({dk}) | {dec} | {k} | {loc} | {q} |".format(q=r["qualitaet"] or r["status"] or "–",
-                      modell=r["modell"], agent=r["agent"], engine=r["engine"], gpu=r["gpu"], denken=r["denken"],
+                      modell=r["modell"], agent=r["agent"], engine=r["engine"], gpu=r["gpu"], ctx=r["kontext"], denken=r["denken"],
                       dauer=mmss(r["dauer_s"]), les=tok(r["gelesen"]), cp=cache_pct, pre=rate(r["prefill_max"]),
                       sch=tok(r["geschrieben"]), dk=dk_txt, dec=rate(r["decode_max"]), k=k_txt, loc=rate(r["zeilen"])))
     (out_dir / "tabelle.md").write_text("\n".join(md) + "\n")

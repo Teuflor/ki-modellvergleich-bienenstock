@@ -239,7 +239,7 @@ tr.failrow td.name{color:#f2b09a}
         <span><i class="dot" style="background:#b98a4a"></i>Puppe (gedeckelt)</span>
         <span><i class="dot" style="background:#e8930c"></i>Pollen</span>
         <span><i class="dot" style="background:#ffdf80"></i>Nektar (nass)</span>
-        <span><i class="dot" style="background:#c67b12"></i>Honig (gedeckelt)</span>
+        <span><i class="dot" style="background:#8a5206"></i>Honig (gedeckelt)</span>
         <span style="color:var(--ink-faint)">Klick auf eine Zelle = Inspektor</span>
       </div>
       <div id="collapseBanner" hidden>
@@ -455,7 +455,7 @@ tr.failrow td.name{color:#f2b09a}
 const CONFIG = {
   TICK_MS: 100,               // 10 Logic-Ticks/s
   TICKS_PER_DAY: 10,          // 1 Tick = 0,1 Simulationstag
-  HEX_SIZE: 8,                //_px, Minimal-Radius eines Hexagons (pointy-top); Obergrenze + Dynamik in hexLayout
+  HEX_SIZE: 8,                // px: Minimal-Radius eines Hexagons (pointy-top); Untergrenze, Obergrenze + Dynamik in hexLayout
   MAX_CELLS: 1200,
   START_CELLS: 80,
   MAX_RING: 20,               // Ringe 0..20 -> 1261 Kandidaten, gedeckelt auf 1200
@@ -468,7 +468,8 @@ const CONFIG = {
   LARVE_POLLEN_EVERY: 12,     // alle 12 Ticks: 1 E Pollen pro Larve
   LARVE_WATER_EVERY: 40,      // alle 40 Ticks: 1 E Wasser (Futterverdünnung)
   ADULT_HONEY_RATE: 0.005,    // E Honig (Energie) pro Biene und Tick
-  FORAGER_AGE: 120,           // ab Tick ~12 Tage: Rollenwechsel-Kandidatur
+  FORAGER_AGE: 120,           // C8: harte Alters-Stufe — ab hier wird Sammlerin
+  NURSE_MAX_AGE: 50,          // C8: Brutpflege-Phase — ab hier wird Arbeiterin
   MAX_AGE: 480,               // ~48 Tage
   BEE_SPEED_MIN: 12, BEE_SPEED_MAX: 17,   // px pro Logik-Tick
   FAN_RATE: 3.5,              // %-Punkte Wassergehalt runter pro Fan-Tick
@@ -477,7 +478,6 @@ const CONFIG = {
   CELL_CAP: 16,               // max. Trocken-Einheiten pro Vorratszelle
   WAX_COST: 2,                // Honig-E pro neuer Zelle (Schritt: Wachs)
   CARRY_MAX: 12,              // max. E pro Stocken-Transport
-  START_POP: 45,
   START_BUFFER_NECTAR: 120, START_BUFFER_POLLEN: 80, START_BUFFER_WATER: 0,
   START_WATER_POOL: 140,
   BURN_IN_TICKS: 400,         // headless Lauf vor selfCheck (40 Sim-Tage)
@@ -530,7 +530,7 @@ const SQRT3 = Math.sqrt(3);
 const ST = { LEER:'leer', EI:'ei', LARVE:'larve', PUPPE:'puppe', POLLEN:'pollen', NEKTAR:'nektar', HONIG:'honig' };
 const BROOD_STATES = [ST.EI, ST.LARVE, ST.PUPPE];
 
-// [hexGrid] Zustand einer Zelle wechseln + Registries (Vorrat/Brut) konsistent halten
+// [hexGrid] Zustand einer Zelle wechseln + Register (Vorrat/Brut) konsistent halten
 function hexSetState(cell, newState) {
   const old = cell.state;
   if (old === newState) return;
@@ -836,29 +836,39 @@ function broodTick() {
       // Eine fehlgeschlagene Fütterung macht die Larve hungrig; erst nach
       // zwei Ticks Mangel stirbt sie (mit Log — kein stiller Stopp).
       const age = cell.age;
-      let fedOk = true;
-      if (age % CONFIG.LARVE_NECTAR_EVERY === 0) {
-        if (resConsume('nektar', 1, false) < 1) fedOk = false;
-        else cell.lastFedTick = S.tick;
-      }
-      if (fedOk && age % CONFIG.LARVE_POLLEN_EVERY === 0) {
-        if (resConsume('pollen', 1) < 1) fedOk = false;
-        else cell.lastFedTick = S.tick;
-      }
-      if (fedOk && age % CONFIG.LARVE_WATER_EVERY === 0) {
-        if (resConsume('water', 1) < 1) fedOk = false;
-      }
-      if (!fedOk) {
-        cell.hunger = (cell.hunger || 0) + 1;
-        if (cell.hunger >= 2) {
-          const shortage = S.ledger.nektar.stored < 1 ? 'Nektar' : S.ledger.pollen.stored < 1 ? 'Pollen' : 'Wasser';
-          simLogThrottle('starve', 'warn', `Larve (${cell.q},${cell.r}) verhungert: ${shortage} fehlte (Lager Nektar ${S.ledger.nektar.stored} E / Pollen ${S.ledger.pollen.stored} E / Wasser ${Math.round(S.waterPool)} E)`, 12);
-          broodKill(cell, 'Verdursten/Hunger');
-          continue;
+      // C7-Fix: Hunger darf sich NUR auf Fütterungs-Ticks ändern (alle 8/12/40).
+      // Vorher wurde er bei jedem Nicht-Fütterungs-Tick (~85 % aller Ticks) auf
+      // 0 zurückgesetzt — damit war "hunger >= 2" unerreichbar und Larven
+      // konnten nie verhungern, egal wie leer die Vorräte waren.
+      const isFeedTick = (age % CONFIG.LARVE_NECTAR_EVERY === 0) ||
+                         (age % CONFIG.LARVE_POLLEN_EVERY === 0) ||
+                         (age % CONFIG.LARVE_WATER_EVERY === 0);
+      if (isFeedTick) {
+        let fedOk = true;
+        if (age % CONFIG.LARVE_NECTAR_EVERY === 0) {
+          if (resConsume('nektar', 1, false) < 1) fedOk = false;
+          else cell.lastFedTick = S.tick;
         }
-      } else {
-        cell.hunger = 0;
+        if (fedOk && age % CONFIG.LARVE_POLLEN_EVERY === 0) {
+          if (resConsume('pollen', 1) < 1) fedOk = false;
+          else cell.lastFedTick = S.tick;
+        }
+        if (fedOk && age % CONFIG.LARVE_WATER_EVERY === 0) {
+          if (resConsume('water', 1) < 1) fedOk = false;
+        }
+        if (fedOk) {
+          cell.hunger = 0;
+        } else {
+          cell.hunger = (cell.hunger || 0) + 1;
+          if (cell.hunger >= 2) {
+            const shortage = S.ledger.nektar.stored < 1 ? 'Nektar' : S.ledger.pollen.stored < 1 ? 'Pollen' : 'Wasser';
+            simLogThrottle('starve', 'warn', `Larve (${cell.q},${cell.r}) verhungert: ${shortage} fehlte (Lager Nektar ${S.ledger.nektar.stored} E / Pollen ${S.ledger.pollen.stored} E / Wasser ${Math.round(S.waterPool)} E)`, 12);
+            broodKill(cell, 'Verdursten/Hunger');
+            continue;
+          }
+        }
       }
+      // Nicht-Fütterungs-Tick: Hunger bleibt unverändert — kein Reset!
       cell.age++;
       if (cell.age >= CONFIG.LARVA_TICKS) {
         hexSetState(cell, ST.PUPPE);
@@ -873,7 +883,9 @@ function broodTick() {
           simLogThrottle('cap', 'warn', `Obergrenze erreicht (${S.settings.cap} Bienen) — Schlupf zurückgestellt`, 30);
         } else {
           hexSetState(cell, ST.LEER);
-          beeSpawn('worker', cell.x, cell.y, 0);
+          // C8: geschlüpft wird als Brutpflegerin — die Rolle folgt den
+          // Altersstufen (Brutpflege → Arbeiterin → Sammlerin, siehe beeManageRoles).
+          beeSpawn('nurse', cell.x, cell.y, 0);
           simLogThrottle('emerge', 'good', `Biene geschlüpft bei (${cell.q},${cell.r}) — Population ${S.bees.length}`, 6);
         }
       }
@@ -1033,6 +1045,9 @@ function envEndStress() {
   S.settings.resources = st.saved.resources;
   S.settings.cap = st.saved.cap;
   S.env.stress = null;
+  // Stiller Bug 2 vorher: nach Stress-Ende blieben die Slider auf 10/80
+  // (und gesperrt), obwohl die Keys wieder normal waren — jetzt nachziehen.
+  uiSyncControls();
   simLog(report.survived ? 'good' : 'crit', `STRESS-TEST beendet: ${report.survived ? 'KOLONIE ÜBERLEBT' : 'KOLONIE KOLLABIERT'} — Honigdifferenz ${report.honeyLoss >= 0 ? '-' : '+'}${Math.abs(report.honeyLoss)} E, Sterblichkeit ${report.deaths}`);
   uiShowStressReport(report);
 }
@@ -1132,8 +1147,13 @@ function beeWander(bee, anchor, radius) {
 // die Arbeiterin (Task 'store').
 function beeForager(bee) {
   const ent = S.anchors.entrance;
-  // Defensiv: FlugWARE in einem abnormalen Zustand am Eingang abgeben
-  if (bee.carrying && !bee.carrying.fromHive && bee.state !== 'fly') {
+  // Defensiv: FlugWARE nur bei wirklich abnormalalem Zustand (idle mit Ladung,
+  // z. B. nach Störung) am Eingang abgeben. C4-Fix: vorher genügte
+  // "state !== 'fly'" — die reguläre Lade-Arbeit an der Blüte (state 'work')
+  // fiel darunter, die Ladung wurde sofort per resEnterHive "teleportiert"
+  // ins Stock-Buchungssystem (inTransit blieb dauerhaft ~0, der Rückflug mit
+  // Ladung fand nie statt).
+  if (bee.carrying && !bee.carrying.fromHive && bee.state === 'idle') {
     resEnterHive(bee.carrying.type, bee.carrying.amount);
     bee.carrying = null;
   }
@@ -1202,7 +1222,11 @@ function beeNurse(bee) {
     return;
   }
   if (bee.state === 'fly') {
-    if (beeMove(bee)) { bee.state = 'work'; bee.workT = rndInt(3, 7); }
+    if (beeMove(bee)) {
+      bee.state = 'work'; bee.workT = rndInt(3, 7);
+      // D10: die besuchte Brutzelle merkt sich ihre Brutpflegerin (Inspektor)
+      if (bee.taskCell) bee.taskCell.nurseId = bee.id;
+    }
     return;
   }
   if (bee.state === 'work') {
@@ -1369,8 +1393,15 @@ function workerAssign() {
         const c = S.cells[i];
         if (c.state === ST.LEER && hexZone(c) === zone && !claimed.has(c)) { target = c; break; }
       }
-      if (!target && !wantPollen) { // Nektar-Ausweichzone: jede freie Zelle außerhalb der Brut
-        for (let i = CONFIG.ZONE_BRUT_MAXRING + 1; i < S.activeCells; i++) {
+      if (!target && !wantPollen) {
+        // Nektar-Ausweichzone: jede freie Zelle MIT Ring > Brutzone.
+        // Stiller Bug vorher: Startindex war ZONE_BRUT_MAXRING + 1 (= 7), aber
+        // Index 7 ist noch Ring 2 — mitten im Brutbereich (Ringe 0..6). Nektar
+        // wurde dort eingelagert und blockierte Brutzellen. Zellen sind nach
+        // Ring sortiert, daher den Start per Ring-Suche bestimmen.
+        let start = 0;
+        while (start < S.activeCells && S.cells[start].ring <= CONFIG.ZONE_BRUT_MAXRING) start++;
+        for (let i = start; i < S.activeCells; i++) {
           const c = S.cells[i];
           if (c.state === ST.LEER && !claimed.has(c)) { target = c; break; }
         }
@@ -1413,47 +1444,94 @@ function beeManageRoles() {
   const rebuild = stock < demand * 300 ? 0.6 : 0; // E/Tick für Wiederaufbau
   const yieldPerTrip = Math.max(3, 6 + 24 * S.env.bloom);
   const rawFor = clamp(Math.ceil((demand + rebuild) * 70 / (yieldPerTrip * 0.75)), 4, Math.floor(pop * 0.65));
-  S._forTarget = S._forTarget == null ? rawFor : lerp(S._forTarget, rawFor, 0.06);
+  // Tiefpass gedoppelt vertieft (0.06 -> 0.02): yieldPerTrip schwankt mit der
+  // Blüte um ~2,2x — die Zielquote sonst im 2x-Takt. Die altersgestufte
+  // Sammler-Pipeline (Erstbesteigung ab FORAGER_AGE) kann solche Sprünge nicht
+  // nachbilden, also muss die Quote selbst ruhig laufen.
+  S._forTarget = S._forTarget == null ? rawFor : lerp(S._forTarget, rawFor, 0.02);
   const desiredFor = clamp(Math.round(S._forTarget), 4, Math.floor(pop * 0.65));
   const desiredNur = clamp(Math.ceil(larvae / 5), 2, Math.floor(pop * 0.35));
+  // C8-Fix: Rollenwechsel werden primär über ALTERS-STUFEN ausgelöst:
+  //   Schlupf als Brutpflegerin (Alter 0)
+  //     --NURSE_MAX_AGE-->  Arbeiterin
+  //     --FORAGER_AGE-->    Sammlerin (sobald die Sammler-Quote das trägt)
+  // Die Bedarfsquoten gegensteuern nur noch in zwei Richtungen: übervoll
+  // besetzte Rollen werden bei den Jüngsten zurückgestuft; ins Sammler-Alter
+  // steigt nur hoch, solange die Quote unter 120 % der Zielquote bleibt
+  // (Hysterese zur Rückstufungs-Schwelle 140 % — kein Taumeln). Abgestufte
+  // Bienen dürfen später wieder aufsteigen (kein Dead-End-Marker): sonst
+  // kann die Sammler-Pipeline (120 Ticks bis zur Sammler-Stufe) nie
+  // nachziehen und die Kolonie crasht in eine Nektar-Hungersnot.
   let foragers = 0, nurses = 0;
   for (const b of S.bees) { if (b.role === 'forager') foragers++; else if (b.role === 'nurse') nurses++; }
-  //max. 3 Umstellungen pro Tick (verhindert Rollen-Flattern)
   let changes = 0;
-  if (foragers < desiredFor * 0.9 && changes < 3) {
-    // älteste Nicht-Sammlerin wird Sammlerin
-    let cand = null;
-    for (const b of S.bees) {
-      if (b.dead || b.role === 'forager' || b.carrying) continue;
-      if (b.age < CONFIG.FORAGER_AGE * 0.5) continue;
-      if (!cand || b.age > cand.age) cand = b;
+  for (const b of S.bees) {
+    if (b.dead || b.carrying) continue;
+    if (b.role === 'nurse' && b.age >= CONFIG.NURSE_MAX_AGE) {
+      b.role = 'worker'; b.state = 'idle'; b.task = 'none'; b.taskCell = null; b.path = null;
+      nurses--;
+      simLogThrottle('role:n2w', 'info', 'Alters-Stufe: Brutpflegerin wird Arbeiterin', 40);
+      changes++;
+    } else if (b.role === 'worker' && b.age >= CONFIG.FORAGER_AGE && foragers < desiredFor * 1.2) {
+      b.role = 'forager'; b.state = 'idle'; b.task = 'none'; b.taskCell = null; b.path = null;
+      foragers++;
+      simLogThrottle('role:w2f', 'info', 'Alters-Stufe: Arbeiterin wird Sammlerin', 40);
+      changes++;
     }
-    if (cand) { cand.role = 'forager'; cand.state = 'idle'; cand.task = 'none'; cand.taskCell = null; cand.path = null; changes++; foragers++; }
   }
-  if (foragers > desiredFor * 1.4 && changes < 3) {
-    // jüngste Sammlerin wird Arbeiterin
+  // Bedarfs-Gegensteuerung (max. 6 Umstellungen pro Tick — verhindert Flattern)
+  if (foragers > desiredFor * 1.4 && changes < 6) {
+    // Rückstufung trifft NUR Stage-Einsteigerinnen (Alter < 1,5x FORAGER_AGE):
+    // erfahrene Sammlerinnen sind die Tragekapazität und dürfen nicht
+    // weggeopfert werden. Gibt es keine junge Kandidatin, bleibt die
+    // Überbesetzung vorerst stehen (die Quote wächst durch Schlupf nach).
     let cand = null;
     for (const b of S.bees) {
       if (b.dead || b.role !== 'forager' || b.carrying) continue;
+      if (b.age >= CONFIG.FORAGER_AGE * 1.5) continue;
       if (!cand || b.age < cand.age) cand = b;
     }
     if (cand) { cand.role = 'worker'; cand.state = 'idle'; cand.task = 'none'; cand.path = null; changes++; foragers--; }
   }
-  if (nurses < desiredNur && changes < 3) {
-    let cand = null;
-    for (const b of S.bees) {
-      if (b.dead || b.role === 'nurse' || b.role === 'forager' || b.carrying) continue;
-      if (!cand || b.age < cand.age) cand = b;
-    }
-    if (cand) { cand.role = 'nurse'; cand.state = 'idle'; cand.task = 'none'; cand.path = null; changes++; nurses++; }
-  }
-  if (nurses > desiredNur * 1.6 && changes < 3) {
+  if (nurses > desiredNur * 1.6 && changes < 6) {
     let cand = null;
     for (const b of S.bees) {
       if (b.dead || b.role !== 'nurse' || b.carrying) continue;
       if (!cand || b.age < cand.age) cand = b;
     }
     if (cand) { cand.role = 'worker'; cand.state = 'idle'; cand.task = 'none'; cand.path = null; changes++; nurses--; }
+  }
+  if (nurses < desiredNur && changes < 6) {
+    // Brutpflege-Nachschub: nur JUNGE Arbeiterinnen (< NURSE_MAX_AGE) kehren
+    // in die Brutpflege zurück — die Alters-Stufen bleiben Vorrang.
+    let cand = null;
+    for (const b of S.bees) {
+      if (b.dead || b.role === 'nurse' || b.role === 'forager' || b.carrying) continue;
+      if (b.age >= CONFIG.NURSE_MAX_AGE) continue;
+      if (!cand || b.age < cand.age) cand = b;
+    }
+    if (cand) { cand.role = 'nurse'; cand.state = 'idle'; cand.task = 'none'; cand.path = null; changes++; nurses++; }
+  }
+}
+
+// [beeAgents] B6-Fix: Der Kolonie-Slider ist echte Obergrenze. Liegt die
+// Population darüber (Nutzer regelt nach unten), verlassen Bienen den Stock —
+// zuerst Sammlerinnen, dann die Ältesten; Bienen mit Ladung fliegen zuerst
+// ihre Tour zu Ende. Auswanderung ist kein Sterben: keine Todbuchung, aber
+// ein gedrosselter Log-Eintrag.
+function populationControl() {
+  const pop = S.bees.filter(b => !b.dead).length;
+  const excess = pop - S.settings.cap;
+  if (excess <= 0) return;
+  const n = Math.min(excess, Math.max(2, Math.ceil(excess * 0.15)));
+  const free = S.bees.filter(b => !b.dead && b.carrying === null);
+  const cand = free.filter(b => b.role === 'forager').sort((a, b) => b.age - a.age)
+    .concat(free.filter(b => b.role !== 'forager').sort((a, b) => b.age - a.age));
+  let left = 0;
+  for (const b of cand) { if (left >= n) break; b.dead = true; left++; }
+  if (left > 0) {
+    S.bees = S.bees.filter(b => !b.dead);
+    simLogThrottle('emigrate', 'info', `Population über Slider-Obergrenze — ${left} Biene(n) verlassen den Stock`, 30);
   }
 }
 
@@ -1527,6 +1605,7 @@ function simTick() {
   beeManageRoles();
   workerAssign();
   beeTickAll();
+  populationControl(); // B6: Slider-Limit ist echte Obergrenze — Überzählige gehen
   // Inhalt-Alter von Vorrats-Zellen fortschreiben (Zell-Inspektor)
   for (const c of S.reg.nektar) c.age++;
   for (const c of S.reg.pollen) c.age++;
@@ -1607,11 +1686,17 @@ function seedBrood() {
 // [simCore] Start-Kolonie: 45 Bienen verteilt auf Rollen + Positionen
 function seedBees() {
   const ent = S.anchors.entrance, brood = S.anchors.broodCenter;
-  for (let i = 0; i < CONFIG.START_POP; i++) {
+  // B6-Fix: Die Startpopulation folgt dem Kolonie-Slider (18 % der Obergrenze,
+  // mindestens das Slider-Minimum), nicht mehr einer festen Zahl. Die Rollen-
+  // Relation 14:12:19 bleibt. Die Alter sitzen pro Alters-Stufe (C8), damit
+  // keine Biene beim Start sofort ihre Stufe überschreitet.
+  const n = clamp(Math.round(S.settings.cap * 0.18), 30, S.settings.cap);
+  const nFor = Math.round(n * 14 / 45), nNur = Math.round(n * 12 / 45);
+  for (let i = 0; i < n; i++) {
     let role, age, x, y;
-    if (i < 14) { role = 'forager'; age = 130 + Math.floor(S.seedRng() * 170); x = ent.x + rnd(-60, 60); y = ent.y + rnd(-40, 10); }
-    else if (i < 26) { role = 'nurse'; age = Math.floor(S.seedRng() * 100); x = brood.x + rnd(-70, 70); y = brood.y + rnd(-60, 60); }
-    else { role = 'worker'; age = Math.floor(S.seedRng() * 140); x = rnd(brood.x - 90, ent.x + 90); y = rnd(brood.y - 60, ent.y); }
+    if (i < nFor) { role = 'forager'; age = CONFIG.FORAGER_AGE + 10 + Math.floor(S.seedRng() * 160); x = ent.x + rnd(-60, 60); y = ent.y + rnd(-40, 10); }
+    else if (i < nFor + nNur) { role = 'nurse'; age = Math.floor(S.seedRng() * CONFIG.NURSE_MAX_AGE); x = brood.x + rnd(-70, 70); y = brood.y + rnd(-60, 60); }
+    else { role = 'worker'; age = CONFIG.NURSE_MAX_AGE + Math.floor(S.seedRng() * (CONFIG.FORAGER_AGE - CONFIG.NURSE_MAX_AGE)); x = rnd(brood.x - 90, ent.x + 90); y = rnd(brood.y - 60, ent.y); }
     beeSpawn(role, x, y, age);
   }
 }
@@ -1663,10 +1748,10 @@ const R = { canvas: null, ctx: null, dpr: 1 };
 const COL = {
   empty: ['#3a2c1c', '#41321f', '#352818'],
   grout: '#221810',
-  egg: '#f3ecd7', larva: '#fff6e0', larvaLine: '#d8c9a8',
+  egg: '#f3ecd7', larva: '#fff6e0', larvaLine: '#8a6a3a', // E6: dunklere C-Kurve (Kontrast)
   pupaCap: '#b98a4a', pupaRim: '#8a6234',
   pollen: '#e8930c', pollenRim: '#b56f06',
-  honey: '#c67b12', honeyDeep: '#9c5f09', cap: '#e9d6ac',
+  honey: '#8a5206', honeyDeep: '#5c3a05', cap: '#e9d6ac', // E6: tiefes Bernstein, kein Orange
   forager: '#e0862a', nurse: '#d9c27a', worker: '#9a8f7d',
   water: '#7fb6d9', flower1: '#e77f5a', flower2: '#f2c14e', flower3: '#f7ead0',
 };
@@ -1821,10 +1906,14 @@ function drawCells(ctx) {
     if (c.state === ST.EI) {
       ctx.fillStyle = COL.egg;
       ctx.beginPath(); ctx.ellipse(x, y + 1, 1.5 * scale, 2.6 * scale, 0.3, 0, Math.PI * 2); ctx.fill();
+      // E6: dunkler Rand — Ei (Perle mit Kontur) und Larve (C-Kurve) lesen
+      // sich bei 1.000 Zellen als unterschiedliche Formen
+      ctx.strokeStyle = 'rgba(74,56,35,0.85)'; ctx.lineWidth = 0.9; ctx.stroke();
+      ctx.lineWidth = 0.8;
     } else if (c.state === ST.LARVE) {
       ctx.fillStyle = COL.larva;
       ctx.beginPath(); ctx.arc(x, y, 2.9 * scale, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = COL.larvaLine; ctx.lineWidth = 0.7;
+      ctx.strokeStyle = COL.larvaLine; ctx.lineWidth = 1.2; // E6: C-Kurve kräftiger
       ctx.beginPath(); ctx.arc(x, y, 1.7 * scale, 0.4, Math.PI * 1.2); ctx.stroke();
       ctx.lineWidth = 0.8;
     } else if (c.state === ST.PUPPE) {
@@ -1836,6 +1925,12 @@ function drawCells(ctx) {
       hexPath(ctx, x, y, inner * f);
       ctx.fillStyle = COL.pollen; ctx.fill();
       ctx.strokeStyle = COL.pollenRim; ctx.stroke();
+      // E6: Pollenkörner-Textur — bei 1.000 Zellen klar von glattem Nektar
+      // (golden) und dunklem Honig (braun mit Deckelkante) zu unterscheiden
+      ctx.fillStyle = 'rgba(122,62,4,0.75)';
+      ctx.beginPath(); ctx.arc(x - inner * 0.3, y - inner * 0.15, inner * 0.14, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x + inner * 0.25, y + inner * 0.2, inner * 0.14, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x + inner * 0.1, y - inner * 0.35, inner * 0.12, 0, Math.PI * 2); ctx.fill();
     } else if (c.state === ST.NEKTAR) {
       const f = clamp(c.fill / 12, 0.25, 1);
       hexPath(ctx, x, y, inner * f);
@@ -2115,7 +2210,10 @@ function uiUpdateStats() {
     const days = (S.tick - win.tick) / CONFIG.TICKS_PER_DAY;
     const rate = days > 0 ? (S.ledger.nektar.collected - win.col) / days / Math.max(1, nFor) : 0;
     uiSet('stEff', fmt1(rate));
-    S.stats.effWindow = { tick: S.tick, col: S.ledger.nektar.collected };
+    // Stiller Bug 3 vorher: das Fenster wurde bei JEDEM UI-Update (~120 ms)
+    // neu gestartet, der angezeigte Wert sprang zwischen den Updates wild
+    // umher. Jetzt bleibt das Fenster offen, bis 50 Sim-Ticks um sind —
+    // dazwischen wird nur der laufende Wert angezeigt.
   }
   uiSet('stNectarStore', fmtInt(S.ledger.nektar.stored)); uiSet('stPollenStore', fmtInt(S.ledger.pollen.stored));
   uiSet('stDead', fmtInt(S.stats.deadTotal));
@@ -2177,10 +2275,22 @@ function uiRefreshInspector() {
   else if (c.state === ST.NEKTAR) broodInfo = `Fächel-Ticks: ${c.fanTicks}`;
   else if (c.state === ST.HONIG) broodInfo = `Bereit · History: ${c.fanTicks} Fächel-Ticks`;
   uiSet('insBrood', broodInfo);
+  // D10-Fix: "zuständige Biene" live auflösen statt nur der Einlagerin —
+  // 1) Biene mit offenem Task auf dieser Zelle (Einlagern/Fächeln/Bauen/Kühlen),
+  // 2) sonst die Einlagerin (workerId), 3) sonst die letzte Brutpflegerin
+  // (nurseId, wird bei jedem Besuch gesetzt), 4) sonst Platzhalter-Text.
   let bee = '—';
-  if (c.workerId) {
+  const active = S.bees.find(x => !x.dead && x.taskCell === c && x.task !== 'none');
+  if (active) {
+    bee = `#${active.id} ${ROLE_LABEL[active.role]} · ${active.state === 'work' ? 'arbeitet' : 'im Anflug'}`;
+  } else if (c.workerId) {
     const b = S.bees.find(x => x.id === c.workerId);
-    bee = b ? `#${b.id} ${ROLE_LABEL[b.role]}` : `#${c.workerId} (nicht mehr im Stock)`;
+    bee = b ? `#${b.id} ${ROLE_LABEL[b.role]} (Einlagerung)` : `#${c.workerId} (nicht mehr im Stock)`;
+  } else if (isBrood && c.nurseId) {
+    const nb = S.bees.find(x => x.id === c.nurseId);
+    bee = nb ? `#${nb.id} Brutpflegerin (Besuch)` : `#${c.nurseId} (kein Besuch mehr)`;
+  } else if (isBrood) {
+    bee = '— (Brutpflege pauschal, noch ohne Besuch)';
   }
   uiSet('insBee', bee);
 }
@@ -2244,7 +2354,7 @@ function uiHideCollapse() {
 // [selfCheck] Invarianten-Prüfung. Phase 1 läuft nach dem Burn-in (strukturlastige
 // lastige Checks 1-4 auf etabliertem Stock), Phase 2 nach ~1,3 s Real-Laufzeit
 // (Takt/Frames + UI-Bindungen). Ergebnis: Pass/Fail-Tabelle im Status-Panel.
-const SC = { results: [], phase2Done: false, resetTested: false };
+const SC = { results: [], phase2Done: false, resetTested: false, uiRes: null };
 
 // [selfCheck] Phase 1: Bilanz, Honig-Herkunft, Brut-Konsistenz, Agenten
 function selfCheckRun() {
@@ -2302,14 +2412,18 @@ function selfCheckPhase2() {
   const tickOk = S.tick > 5, frameOk = S.frames > 20;
   SC.results.push({ id: 5, name: 'Takt & Frames (nach ~1 s: Ticks > 5, Frames > 20)', pass: tickOk && frameOk,
     detail: `Ticks: ${S.tick} (erwartet > 5) · Frames: ${S.frames} (erwartet > 20)${S.paused ? ' — ACHTUNG: pausiert' : ''}` });
-  const uiRes = selfCheckUIBindings();
-  SC.results.push({ id: 6, name: 'UI-Bindungen (Slider/Buttons messbar)', pass: uiRes.ok, detail: uiRes.detail });
+  // F7-Fix: UI-Ergebnisse kommen aus boot() — selfCheckUIBindings() läuft dort
+  // VOR dem ersten Frame, damit der Reset-Test für den Nutzer unsichtbar ist.
+  // (Fallback: falls Phase 2 isoliert aufgerufen wird, hier noch einmal messen.)
+  const uiRes = SC.uiRes || selfCheckUIBindings();
+  SC.results.push({ id: 6, name: 'UI-Bindungen (Slider/Buttons/Layer messbar)', pass: uiRes.ok, detail: uiRes.detail });
   uiRenderSelfCheck();
 }
 
-// [selfCheck] UI-Bindungen: jeden Slider/Button antippen und messen, ob der
-// Zustand sich messbar ändert — danach restaurieren. Reset wird zuletzt
-// ausgelöst (beim Seitenload unkritisch, laut Status-Notiz transparent).
+// [selfCheck] UI-Bindungen: jeden Slider/Button/Layer-Toggle antippen und
+// messen, ob der Zustand sich messbar ändert — danach restaurieren. Der
+// Reset-Klick läuft zuletzt; boot() ruft das VOR dem ersten Frame auf
+// (F7-Fix) — für den Nutzer ist der Test-Reset unsichtbar.
 function selfCheckUIBindings() {
   const problems = [];
   const sliderTests = [
@@ -2346,6 +2460,19 @@ function selfCheckUIBindings() {
   if (!S.env.stress || S.settings.weather !== 10 || S.settings.disease !== 80) problems.push('Stress-Test setzt Wetter 10 / Krankheit 80 nicht');
   bt.click();
   if (S.env.stress || S.settings.weather !== w0 || S.settings.disease !== d0) problems.push('Stress-Test-Abbruch stellt Zustand nicht wieder her');
+  // F7-Fix: Layer-Toggles messbar prüfen — Change-Event feuern, Zustand muss
+  // sich drehen, danach restaurieren (vorher wurden sie nie getestet).
+  for (const [lid, key] of [['layPaths', 'paths'], ['layTemp', 'temp'], ['layFlows', 'flows']]) {
+    const el = document.getElementById(lid);
+    if (!el) { problems.push(`Layer-Toggle ${lid} fehlt`); continue; }
+    const before = S.layers[key];
+    el.checked = !before;
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+    if (S.layers[key] !== !before) problems.push(`Layer-Toggle ${lid} reagiert nicht`);
+    el.checked = before;
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+    if (S.layers[key] !== before) problems.push(`Layer-Toggle ${lid} Restaurierung fehlgeschlagen`);
+  }
   // Inspektor: öffnen + Schließen-Button messbar (jeder Button muss binden)
   const card = document.getElementById('cardInspector');
   S.selectedCell = 0;
@@ -2354,14 +2481,14 @@ function selfCheckUIBindings() {
   document.getElementById('insClose').click();
   const insClosed = card && card.hidden && S.selectedCell === -1;
   if (!insOpened || !insClosed) problems.push('Inspektor-Schließen-Button wirkt nicht');
-  // Resetzuletzt (setzt die frische Kolonie beim Seitenload zurück — notiert)
+  // Reset zuletzt — boot() ruft selfCheckUIBindings VOR dem ersten Frame auf
   document.getElementById('btnReset').click();
   if (S.tick !== 0 || S.bees.length === 0) problems.push('Reset-Button wirkt nicht');
   SC.resetTested = true;
   return {
     ok: problems.length === 0,
     detail: problems.length ? problems.join(' · ')
-      : '4 Slider + 4 Buttons geprüft, alle mit messbarer Zustandsänderung und Restaurierung (inkl. einem Reset-Lauf)',
+      : '4 Slider + 4 Buttons + 3 Layer-Toggles geprüft, alle mit messbarer Zustandsänderung und Restaurierung (inkl. einem Reset-Lauf)',
   };
 }
 
@@ -2398,7 +2525,7 @@ function uiRenderSelfCheck() {
   uiSet('scNote',
     `Phase 1 (Invarianten 1-4) läuft nach ${CONFIG.BURN_IN_TICKS} Burn-in-Ticks auf etabliertem Stock; ` +
     `Phase 2 (5-6) nach ${CONFIG.PHASE2_DELAY_MS} ms Real-Laufzeit.` +
-    (SC.resetTested ? ' Hinweis: Die UI-Prüfung hat einmalig Reset ausgelöst — der Stack startet frisch.' : '') +
+    (SC.resetTested ? ' Hinweis: Die UI-Prüfung hat einmalig Reset ausgelöst — gemessen vor dem ersten gerenderten Frame, für den Nutzer unsichtbar.' : '') +
     ' Modell-Hinweis: Larvenfütterung ist als diskrete Ereignisse modelliert (Nektar alle 8, Pollen alle 12 Ticks) — ' +
     'die Ganzzahl-Bilanz mit Toleranz 0 verbietet anteilige Mengen pro Tick. Unterversorgung tötet die Brut mit Log-Eintrag (kein stiller Stopp).');
 }
@@ -2412,10 +2539,13 @@ function boot() {
   const burnOk = simBurnIn();       // headless 400 Ticks, dann Invarianten prüfen
   selfCheckRun();                   // Phase 1
   simReset();                       // frischer Start für die Nutzer
+  // F7-Fix: UI-Bindungstests (inkl. Reset-Klick) VOR dem ersten Frame —
+  // der Test-Reset bleibt für den Nutzer unsichtbar.
+  SC.uiRes = selfCheckUIBindings();
   simStartLoop();
   uiUpdateStats();
   uiFlushLog();
-  setTimeout(selfCheckPhase2, CONFIG.PHASE2_DELAY_MS);
+  setTimeout(() => selfCheckPhase2(), CONFIG.PHASE2_DELAY_MS);
   simLog('info', `Stock initialisiert: ${S.bees.length} Bienen, ${S.activeCells} Zellen, Vorräte ${S.buffer.nektar} E Nektar / ${S.buffer.pollen} E Pollen / ${Math.round(S.waterPool)} E Wasser.`);
   if (!burnOk) simLog('warn', 'Achtung: Der Burn-in-Lauf (selfCheck-Grundlage) endete mit Kollaps — Balancing prüfen.');
 }
