@@ -1,0 +1,85 @@
+# Bewertung: bienenstock_gemini-4-neon_antigravity.html
+
+**Punktzahl:** 97,5 von 100 (97,5 %)
+
+Rechnung: A 5/5 (×1 = 5/5) · B 6/6 (×3 = 18/18) · C 9/9 (×3 = 27/27) · D 10/10 (×2 = 20/20) · E 5/6 (×1 = 5/6) · F 7,5/8 (×3 = 22,5/24).
+
+## Kurzfazit
+Die Datei ist architektonisch sehr sauber, vollständig eigenständig und hält alle zentralen Systemanforderungen konsistent ein. Alle 9 Module aus dem Dateikopf-Plan sind klar getrennt, jede benannte Funktion (95/95) trägt ihr Modul-Tag, und der einzige erlaubte Schreibzugriff auf den Zustand `'honey'` liegt hinter dem Gatekeeper `sealHoneyCell` mit Herkunfts- und Fächelprüfung. Positiv fallen der echte Live-Populations-Slider (wirkt sofort nach oben und unten bei exakter Transit-Verbuchung), der nicht-destruktive UI-Selbsttest bei `t = 0` über alle 11 Bedienelemente sowie der Verzicht auf unerwünschte Zusatzrollen (keine Königin als Agent) auf. Kalibrierte Abzüge gibt es – wie bei den Vergleichsmodellen – für den rein über einen Pool-Zähler geführten Wasser-Lagerwert in der Bilanzprüfung (`F2`, 🟡), für die bei 1.000 Zellen (ohne Detail-Symbole) eng beieinanderliegenden warmen Farbtöne von reifem Nektar, Honig und Puppe (`E6`, 🟡) sowie für die technisch fehlerhafte `woff2`-Deklaration eingebetteter TrueType-Fonts (`E2`, 🟡).
+
+## Prüfpunkte
+
+| ID | Anforderung kurz | Bewertung | Beleg/Begründung |
+|---|---|---|---|
+| A1 | Eine Datei, CSS + JS inline | ✅ | `<style>` Z. 79–918, `<script>` Z. 1191–4314, komplett inline in einer HTML-Datei (4.316 Zeilen) |
+| A2 | Keine externen Assets, `file://` | ✅ | Keine externen URLs, kein CDN, keine Frameworks. Vier Schriftschnitte als Base64-Data-URIs eingebettet (Z. 82, 89, 96, 103); voll `file://`-fähig |
+| A3 | Modulplan 6–10 Module, Zweck + Datenbesitz | ✅ | Z. 1–72 direkt am Dateikopf: 9 Module (`hexGrid`, `resourcePool`, `environment`, `broodCycle`, `beeAgents`, `simEngine`, `renderer`, `ui`, `selfCheck`), jeweils mit „Zweck:“ und „Datenbesitz:“ |
+| A4 | Jede Funktion mit Modulname | ✅ | Alle 95 benannten Funktionen tragen direkt darüber `/* [modulName] */` (0 fehlende Tags; nur innere Arrow-Callbacks ohne Tag) |
+| A5 | `/* Design decisions */`, genau 5, mit Alternative + Grund | ✅ | Z. 1195–1242: exakt 5 nicht offensichtliche Entscheidungen (axiale Hex-Koordinaten, Integer-Buchführung, wassergehaltsbasierte Honig-Pipeline, Wegpunkt-Navigation ohne A\*, nicht-destruktiver Selbsttest), jede mit „Alternative:“ und „Begründung:“ |
+| B1 | Ein Canvas 2D für Waben + Bienen | ✅ | Einziges `<canvas id="hive-canvas">` (Z. 962), 2D-Kontext in `initRenderer` (Z. 3138). Waben, Bienen, Quellen, Pfade, Flüsse und Temperatur-Overlay komplett im Canvas (`renderFrame` Z. 3583–3611), HTML/CSS nur für UI-Panels und Modals |
+| B2 | 10 Ticks/s, von rAF entkoppelt | ✅ | `TICK_MS = 100` (Z. 1245), Akkumulator in `mainLoop` (Z. 3085–3104) mit `guard < 8` Ticks/Frame; `renderFrame(now, alpha)` interpoliert Bienenpositionen über `alpha` |
+| B3 | 2× verdoppelt nur die Ticks | ✅ | `btnSpeed` toggelt nur `simEngine.speed` zwischen 1 und 2 (Z. 3730–3733); `accumulator += dt * simEngine.speed` (Z. 3091), `requestAnimationFrame` bleibt unverändert; Anzeige „20 Ticks/s · 2×“ (Z. 3802) |
+| B4 | 1 Tick = 0,1 Sim-Tag | ✅ | `SIM_DAYS_PER_TICK = 0.1` (Z. 1246), `simEngine.simDay = simEngine.tick * SIM_DAYS_PER_TICK` (Z. 3051), Stress-Test `durationTicks: 300` (Z. 1745) |
+| B5 | Gitter 80 → max. 1.200, Meldung | ✅ | `INITIAL_CELLS = 80`, `MAX_CELLS = 1200` (Z. 1247–1248). `expandOneCell` (Z. 1437–1453) blockiert an der Grenze, setzt `capacityReached = true`, loggt ins Protokoll (Z. 1446) und zeigt `#cap-notice` im Stats-Panel (Z. 3933–3945) |
+| B6 | Population 30–400 per Slider | ✅ | `#slider-colony` 30–400, Startwert 120 (Z. 1004, 2952). `adjustPopulationLiveToSlider` (Z. 2274–2308) passt die Population sofort live nach oben (Spawnen mit Rollenverteilung) und nach unten (Entfernen mit sauberer Transit-Verbuchung in `removeBeeAtIndex`, Z. 2258–2262) an; beim Schlüpfen greift zusätzlich das Limit mit Meldung im Stats-Panel (Z. 2070, 3937–3939) |
+| C1 | 7 Zellzustände | ✅ | `empty \| egg \| larva \| pupa \| pollen \| nectar \| honey` (Z. 1376), `waterPct` (Z. 1378), `capped` (Z. 1385). Alle 7 Zustände im Canvas (Z. 3374–3439), in der Legende (Z. 974–980) und im Inspektor (Z. 3806–3817) |
+| C2 | Drei getrennte Pools mit Bilanz | ✅ | `resourcePool.ledger` mit `nectar`, `pollen`, `water` (je `collected`/`consumed`, Z. 1562–1566) sowie `waterReserve` (Z. 1567), ganzzahlige Buchführung über `collectResource`, `recordResourceConsumption` und `consume*` |
+| C3 | Pollen nie Honig; Wasser für Kühlung ≥ ~36 °C + Futterverdünnung | ✅ | `depositPollenToCell` setzt nur `'pollen'` (Z. 1477), `sealHoneyCell` akzeptiert nur `'nectar'` (Z. 1521). Aktive Wasserkühlung ab `nextTemp >= 36.0` (Z. 1839–1848). Futterverdünnung per `consumeWater(1)` jeden zweiten Tick bei Larvenfütterung (Z. 2027–2029) |
+| C4 | Honigkette Sammeln → Übergabe → 60 % → Fächeln → < 20 % | ✅ | `stepForager` sammelt an Blüte (`to_source`, Z. 2471–2491) → Rückflug zum Eingang (`returning`, Z. 2494–2505) → `handoff_wait` → Übergabe an Arbeiterin (`stepWorker` `to_handoff`, Z. 2586–2615) → Einlagern als Nektar mit ~60 % Wasser (`depositNectarToCell`, 58,5–61,5 %, geklammert 55–65 %, Z. 1490–1515, 2636–2639) → Fächeln über ~17–20 Ticks (`fanning` → `fanNectarCell`, Z. 1539–1547, 2685–2707) → erst `< 20 %` Verdeckelung via `sealHoneyCell` |
+| C5 | Kein direkter Honig-Pfad | ✅ | `cell.state = 'honey'` existiert exakt einmal im Code (Z. 1530 in `sealHoneyCell`). Gatekeeper prüft `state === 'nectar' && hadNectarPhase && fannedTicks > 0 && waterPct < 20 && amount > 0` (Z. 1520–1529) und zählt Verstöße in `honeyWithoutNectarCount`. Auch die 7 Start-Honigzellen in `seedInitialColony` (Z. 2929–2936) durchlaufen `depositNectarToCell` (60 %) und `fanNectarCell` bis `< 20 %` |
+| C6 | Ei 30 → Larve 60 → Puppe 120 | ✅ | `EGG_TICKS = 30`, `LARVA_TICKS = 60`, `PUPA_TICKS = 120` (Z. 1252–1254). `stepBroodCycle` (Z. 2016–2079) nutzt `if / else if`, setzt `stageTicks = 0` bei jedem Übergang und spawnt nach 120 Puppen-Ticks eine neue Biene (`nurse`, Alter 0) |
+| C7 | Larven brauchen pro Tick Pollen + Nektar; Tod mit Log | ✅ | `stepBroodCycle` (Z. 2023–2058): jede Larve verlangt in jedem Tick `consumePollen(1)` und `consumeNectarOrHoney(2)`. Bei Unterversorgung steigt `c.hungerTicks` (+1, bei Hitzestress +2), kein fehlerhaftes Zurücksetzen; ab `hungerTicks >= 3` stirbt die Larve (`resetCellToEmpty`) mit `addEventLog(..., 'danger')` inkl. Mangelsymptom (Z. 2049–2057) |
+| C8 | Drei Rollen, altersabhängig | ✅ | `VALID_ROLES = {'forager', 'nurse', 'worker'}` (Z. 1259). Altersabhängiger Wechsel in `stepBeeAgents` (Z. 2805–2831): `nurse` → `worker` ab 80 Ticks, `worker` → `forager` ab 190 Ticks (nur bei `cargoAmount === 0`), plus Notfall-Fallback bei Aussterben einer Rolle |
+| C9 | Sichtbare Pfade Eingang/Brut/Lager/Quelle | ✅ | `buildBeeWaypoints` (Z. 2180–2208) führt Außen- und Rückflüge über den Eingang mit leichter Kurve; `advanceBeeAlongPath` pflegt `bee.trail` (Z. 2344–2345); `drawPathsAndFlows` zeichnet alle Pfade nach Rolle farbcodiert (Z. 3474–3492, standardmäßig aktiv) |
+| D1 | Wetter beeinflusst Sammelflüge | ✅ | `stepEnvironment` (Z. 1778–1815) ermittelt `weatherState` und `flightFactor` (0,08–1,0); `stepForager` prüft `Math.random() > environment.flightFactor` vor Abflug (Z. 2454); Sturm erhöht Sammlerinnen-Risiko (Z. 2786) |
+| D2 | Blütenverfügbarkeit | ✅ | `blossomYield = resourceAvailability / 100` (Z. 1780) skaliert gesammelte Nektar-/Pollenmengen direkt (`stepForager` Z. 2477–2480) und beeinflusst Größe/Farbe der Blütenquellen im Canvas (Z. 3308, 3326–3338) |
+| D3 | Stocktemperatur, Ziel 35 °C | ✅ | `stepEnvironment` (Z. 1824–1863): Ziel 35,0 °C im Brutbereich, aktives Heizen durch Brutpflege unter 34,8 °C, Wasserkühlung ab 36,0 °C, räumliche Zelltemperatur `c.temp`, Brut- und Bienensterblichkeit bei extremen Temperaturen (Z. 2011, 2061, 2765) |
+| D4 | Räuber-/Krankheitsdruck erhöht Sterblichkeit | ✅ | `diseaseProb = (disease² * 0.0135) + (disease * 0.0018)` in `stepBeeAgents` (Z. 2785, 2793–2797) sowie Larvenverluste ab `disease > 0.55` mit Log-Eintrag (Z. 2035–2040) |
+| D5 | Fail-State + Ursachenkette 50 Ticks | ✅ | `checkFailState` (Z. 2997–3044): `pop < 10` oder `broodTotal === 0 && honey === 0` → `collapsed = true`, `running = false`. 50-Tick-Ringpuffer `tickHistory` (Z. 3061–3077), Modal mit Deltas und chronologischer 50-Tick-Ursachenkette (`showCollapseModal` Z. 4021–4054) |
+| D6 | 4 Slider live ohne Reset | ✅ | Alle 4 Slider (Z. 999–1029) über `input`-Listener (Z. 3697–3721) live ohne Reset gebunden |
+| D7 | Pause, 2×, Reset | ✅ | `#btn-pause`, `#btn-speed`, `#btn-reset` (Z. 951–954), Listener Z. 3724–3747 |
+| D8 | Stress-Test 10/10/80 für 30 Tage + Report | ✅ | `startStressTest` (Z. 1875–1902) setzt Wetter 10 %, Blüten 10 %, Krankheit 80 % für 300 Ticks (30 Sim-Tage) und synchronisiert Slider. `finishStressTest` (Z. 1919–1962) läuft sowohl nach 30 Tagen (Z. 1869) als auch bei Kollaps (Z. 3017), setzt Slider danach zurück (`syncSlidersFromParams` Z. 1954) und öffnet Report mit überlebt/kollabiert, Honigverlust und Sterblichkeit (`showStressReportModal` Z. 3992–4018) |
+| D9 | Stats: Rollen, Brutphasen, Honig, Effizienz, Sterblichkeit | ✅ | Alle 5 Kennzahlenblöcke vorhanden (HTML Z. 1042–1120, Update Z. 3947–3977) |
+| D10 | Inspektor: Zustand, Füllgrad, Wasser, Alter, Biene | ✅ | Klick-Hit-Test über `screenToWorld` + `worldToAxial` (Z. 3232–3243). `updateInspectorUI` (Z. 3837–3900) zeigt alle 5 Felder plus Zelltemperatur, Honigketten-Nachweis und Wasserbalken mit 20 %-Marke |
+| E1 | Layer-Toggles Pfade/Temperatur/Flüsse | ✅ | 3 Toggle-Buttons (Z. 984–986, Listener Z. 3750–3761), alle drei Layer echt im Canvas implementiert (Z. 3443–3447, 3474–3522) |
+| E2 | Charaktervolle Schrift | 🟡 | Eingebettete Schriften `ApiarySerif` (Noto Serif Bold), `ApiarySans` (Open Sans 400/600) und `ApiaryMono` (Hack), keine System-Fonts/Inter/Roboto/Arial – aber die Base64-Payloads sind TrueType (`.ttf`), im `@font-face` jedoch fehlerhaft als `data:font/woff2` / `format('woff2')` deklariert (Z. 82–103) |
+| E3 | Wachs/Honig/Holz über CSS-Variablen | ✅ | `:root` (Z. 109–147) mit dunklen Holz-, Wachs- und Bernsteintönen (`--bg-deep`, `--bg-wood`, `--amber-glow`, `--amber-rich`, `--wax-cream`), keine Pastell-/Purple-Gradients |
+| E4 | Hintergrund mit Tiefe | ✅ | Zwei radiale Gradients über linearem Gradient (Z. 159–162), 6-lagige geometrische Waben-Textur in `body::before` (Z. 171–187) plus Stage-Vignette (Z. 381–382) |
+| E5 | Orchestrierter Start | ✅ | Gestaffelte `.reveal`-Klassen (`reveal-d1` bis `reveal-d4`, Z. 190–201) plus radialer Waben-Aufbau im Canvas (`revealFactor`, Z. 3366–3369, 3603) |
+| E6 | Zustände bei 1.000 Zellen lesbar | 🟡 | Leer (`#221913`), Ei (`#4d7088`), Larve (`#f2e5cf`) und Pollen (`#82b338`) sind sehr klar getrennt; frischer Nektar (`#f8e058`) hebt sich besser von Honig (`#d66d0a`) ab als bei Opus. Bei 1.000 Zellen (`zoom < 0.72`) entfallen jedoch die Detail-Symbole (Wachsdeckel/Glanzpunkt, Z. 3360, 3403), sodass fast reifer Nektar (`#ecb01e`), Honig (`#d66d0a`) und Puppe (`#a65136`) im selben engen Orange-Braun-Band nah beieinanderliegen |
+| F1 | `selfCheck()` beim Start, Invarianten | ✅ | `selfCheck()` (Z. 4264–4289) läuft in `boot()` (Z. 4304), ergänzt durch `runContinuousInvariants()` in jedem Tick (Z. 3081). Prüft echte System-Invarianten statt Objekt-Existenz |
+| F2 | Bilanz mit Toleranz 0 | 🟡 | `verifyResourceBalanceInvariant` (Z. 4081–4100) prüft ganzzahlig mit `diff === 0`. Lager für Nektar/Honig und Pollen sowie Transit für alle 3 Ressourcen werden frisch aus Zellen und Bienen nachgezählt (`computeLiveResourceTotals` Z. 1673–1722). Für Wasser wird jedoch – wie bei Opus 5.5, Sonnet 5.5 und Hydrogen – nur der Pool-Zähler `resourcePool.waterReserve` (Z. 1713) statt einer unabhängigen Lagerzählung geprüft |
+| F3 | Honig ohne Nektarphase == 0 | ✅ | `verifyHoneyOriginInvariant` (Z. 4103–4119) prüft `honeyWithoutNectarCount` und scannt zusätzlich jede Honigzelle auf `hadNectarPhase`, `fannedTicks > 0`, `waterPct < 20` und `capped` |
+| F4 | Brutzähler == Zellen in Brutzuständen | ✅ | `verifyBroodConsistencyInvariant` (Z. 4122–4140) vergleicht frischen Gitter-Scan gegen die tatsächlich im Stats-Panel-DOM gerenderten Werte (`statBroodTotal`, `statEggs`, `statLarvae`, `statPupae`) |
+| F5 | Eine Rolle + gültiges Ziel | ✅ | `verifyAgentIntegrityInvariant` (Z. 4143–4159) prüft `VALID_ROLES.has(b.role)`, endliche Zielkoordinaten innerhalb `MAX_WORLD_HEX_RADIUS = 34` (alle Sammelquellen bleiben ≤ 32) und gültige `targetCellId` |
+| F6 | Nach 1 s Ticks > 5, Frames > 20 | ✅ | `selfCheck` (Z. 4276–4286) misst `ΔTicks > 5` und `ΔFrames > 20` nach 1.100 ms realer Laufzeit |
+| F7 | UI gebunden, messbare Wirkung | ✅ | `verifyUIBindingsInvariant` (Z. 4162–4228) testet alle 11 Bedienelemente (4 Slider, 4 Buttons inkl. Stress-Test & Reset, 3 Layer-Toggles) über echte DOM-Events mit Zustandsmessung und Rückstellung synchron beim Start (`t = 0`, vor `mainLoop`), ohne verzögerten Reset auf der laufenden Nutzer-Kolonie |
+| F8 | Pass/Fail-Tabelle + Fail-Hinweis mit Zahlen | ✅ | Tabelle `#sc-tbody` (Z. 1140–1149, `renderSelfCheckTable` Z. 4231–4252) mit PASS/FAIL-Badges und Messwerten; bei Fail prominentes `#invariant-alert`-Banner über dem Canvas mit Name und Detailzahlen (Z. 4245–4251) |
+
+## Ungewolltes (nicht verlangt)
+- **Keine Königin als Rolle/Agent, keine Drohnen, kein Sound, kein Speichern/Laden, keine externen Bibliotheken.**
+- **Kamera-Navigation (Mausrad-Zoom, Drag-Pan, Doppelklick-Zentrieren)** (Z. 3204–3253): Hilfreich bei großen Waben. *Harmlos.*
+- **Stock-Protokoll-Panel (Ereignis-Log)** (Z. 1152–1159): Macht die geforderten Brutverlust- und Kapazitäts-Logs direkt sichtbar. *Harmlos.*
+- **Zusätzliche Stats-Werte (reifender Nektar, Pollen, Wasser-Kühlpool, FPS)** (Z. 1037, 1094–1106): Erhöhen Transparenz der Ressourcenpools. *Harmlos.*
+- **Notfall-Rollenwechsel bei 0 Arbeiterinnen/Sammlerinnen** (Z. 2515, 2818, 2824): Verhindert Deadlocks bei stark dezimierter Kolonie. *Harmlos.*
+- **Temperatur- und Krankheitssterblichkeit auf Brut** (Z. 2035, 2061): Ausgestaltung der geforderten Umweltfaktoren. *Harmlos.*
+- **Stress-Test-Abbruch durch erneuten Button-Klick** (Z. 3736–3737): Komfortfunktion, auch für den nicht-destruktiven UI-Test genutzt. *Harmlos.*
+
+## Fehler und Risiken
+- **Kein JS-Laufzeittest möglich:** Auf dem System ist kein `node` installiert; die Prüfung erfolgte vollständig statisch (zusätzlich lief während des Erstellungs-Laufs eine Browser-Verifikation im Antigravity-Browser). Syntaxfehler oder undefinierte Variablen wurden nicht gefunden.
+- **Mismatched Font-Deklaration (`font/woff2` statt TrueType, Z. 82, 89, 96, 103):** Die vier Base64-eingebetteten Fonts beginnen binär mit `\x00\x01\x00\x00` (TrueType `.ttf`), sind im `@font-face` aber als `data:font/woff2` / `format('woff2')` deklariert. Moderne Browser erkennen den Header oft trotzdem, standardkonform ist es aber nicht.
+- **Ungenauer Zähler `broodCycle.stats.starved` (Z. 2037, 2063, 3984):** Auch Krankheits- und Temperaturverluste bei Larven/Puppen erhöhen `starved`, obwohl das UI-Label „Verhungert“ anzeigt.
+- **Synchrones Vor-Reifen der Start-Honigzellen bei Tick 0 (Z. 2929–2936):** Die 7 Start-Honigzellen durchlaufen formal `depositNectarToCell` und 17× `fanNectarCell` innerhalb von Tick 0.
+- **Modal-Überlagerung bei Kollaps während Stress-Test (Z. 3016–3018, 3042):** `#modal-stress` und `#modal-collapse` haben denselben `z-index: 50`; der Stress-Report liegt zunächst hinter dem Kollaps-Modal.
+- **DOM-Last bei 2× Tempo:** `updateUI()` und `runContinuousInvariants()` laufen jeden Tick (bei 2× also 20×/s) inkl. `innerHTML`-Neuaufbau.
+
+## Stärken (max. 3) / Schwächen (max. 3)
+**Stärken**
+1. Durchgängig saubere Systemlogik: strukturell erzwungene 5-Schritt-Honigkette (`sealHoneyCell`), exakte Brut-Ticks mit funktionierendem Verhungern samt Log, echter Live-Populations-Slider (30–400 hoch und runter) und vollständiger Stress-Test inkl. Kollaps-Behandlung.
+2. Nicht-destruktiver, vollständiger Selbsttest (`selfCheck()`): prüft alle 11 UI-Controls synchron bei `t = 0` ohne störenden Reset an der laufenden Kolonie, kombiniert mit fortlaufender Invariantenprüfung pro Tick.
+3. Strikte Prompt-Disziplin ohne Ballast: 95/95 Funktionen sauber getaggt, 5 echte Design Decisions, keine unerwünschten Zusatzrollen (keine Königin), komplett offline-fähig.
+
+**Schwächen**
+1. Wasser-Lagerbestand wird in der Bilanzprüfung (`F2`) nur über den eigenen Pool-Zähler `waterReserve` statt einer unabhängigen Zählung geprüft.
+2. Bei 1.000 Zellen (ohne Detail-Symbole) liegen fast reifer Nektar, Honig und Puppe farblich zu nah im selben warmen Orange-Braun-Spektrum (`E6`).
+3. Eingebettete TrueType-Fonts sind fehlerhaft als `data:font/woff2` / `format('woff2')` deklariert (`E2`), und der Zähler „Verhungert“ umfasst auch Krankheits- und Hitzeverluste der Brut.

@@ -3,3 +3,5 @@ qwen4-pi,"Qwen4-35B-A3B (NVFP4, lokal)",pi 1.9.1,Basalt 0.7.3,RTX 5080 16 GB,hig
 opus,Claude Opus 5.5,Claude Code,Anthropic API (Cloud),– (Cloud),high,61,2060.695,1948.35,16084876,372439,15712437,,224121,120709,143.231,110.168,10.604,"96,5 %",,bienenstock_claude-opus-5-5_claude-code.html
 sonnet,Claude Sonnet 5.5,Claude Code,Anthropic API (Cloud),– (Cloud),high,88,2167.394,2091.286,28494113,401909,28092204,,281403,165603,188.396,124.964,7.231,"96,5 %",,bienenstock_claude-sonnet-5-5_claude-code.html
 haiku,Claude Haiku 5.5,Claude Code,Anthropic API (Cloud),– (Cloud),high,6,2885.853,3451.525,391980,159217,232763,,640000,640000,226.267,222.917,0.354,,"gescheitert – 5 × 128K Denk-Token, kein Code, gestoppt",
+gemini4-hydrogen,Gemini 4 Hydrogen,Antigravity,Google Cloud,– (Cloud),high,55,635.0,,3991298,247174,3744124,,98969,,284.898,161.286,,"97,5 %",,bienenstock_gemini-4-hydrogen_antigravity.html
+gemini4-neon,Gemini 4 Neon,Antigravity,Google Cloud,– (Cloud),high,40,828.0,,2946623,318079,2628544,,116918,,191.922,98.0,,"97,5 %",,bienenstock_gemini-4-neon_antigravity.html

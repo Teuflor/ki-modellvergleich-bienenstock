@@ -1,6 +1,6 @@
 # Bienenstock-Simulation – Modellvergleich
 
-Vier KI-Modelle bekommen denselben anspruchsvollen Prompt ([`prompt.md`](prompt.md)): eine interaktive Bienenstock-Simulation als **eine** HTML-Datei, mit korrekter Systemlogik (Honigkette, Brutzyklus, Ressourcenbilanz), Steuerung, Stress-Test und eingebauter Selbstprüfung. Gemessen wurden Zeit, Token, Geschwindigkeit und (bei Cloud-Modellen) die Kosten zu API-Preisen; danach wurde jedes Ergebnis gegen eine Prüfliste aus dem Prompt bewertet und im Browser getestet.
+Sechs KI-Modelle bekommen denselben anspruchsvollen Prompt ([`prompt.md`](prompt.md)): eine interaktive Bienenstock-Simulation als **eine** HTML-Datei, mit korrekter Systemlogik (Honigkette, Brutzyklus, Ressourcenbilanz), Steuerung, Stress-Test und eingebauter Selbstprüfung. Gemessen wurden Zeit, Token, Geschwindigkeit und (soweit API-Listenpreise existieren) die Kosten zu API-Preisen; danach wurde jedes Ergebnis gegen eine Prüfliste aus dem Prompt bewertet und im Browser getestet.
 
 Präsentationsfassung der Tabelle: [`praesentation.html`](praesentation.html) (im Browser öffnen, 16:9).
 
@@ -12,8 +12,10 @@ Präsentationsfassung der Tabelle: [`praesentation.html`](praesentation.html) (i
 | **Claude Opus 5.5** | Claude Code · Anthropic API (Cloud) | – (Cloud) | high | 34:21 min | 16,08 Mio. (98 %) | – | 224,1 Tsd. (120,7 Tsd.) | 143 | 10,60 $ | 96,5 % |
 | **Claude Sonnet 5.5** | Claude Code · Anthropic API (Cloud) | – (Cloud) | high | 36:07 min | 28,49 Mio. (99 %) | – | 281,4 Tsd. (165,6 Tsd.) | 188 | 7,23 $ | 96,5 % |
 | **Claude Haiku 5.5** | Claude Code · Anthropic API (Cloud) | – (Cloud) | high | 48:06 min | 392,0 Tsd. (59 %) | – | 640,0 Tsd. (640,0 Tsd.) | 226 | 0,35 $ | gescheitert – 5 × 128K Denk-Token, kein Code, gestoppt |
+| **Gemini 4 Hydrogen** | Antigravity · Google Cloud | – (Cloud) | high | 10:35 min | 3,99 Mio. (94 %) | – | 99,0 Tsd. (inkl. Denken) | 285 | – | 97,5 % |
+| **Gemini 4 Neon** | Antigravity · Google Cloud | – (Cloud) | high | 13:48 min | 2,95 Mio. (89 %) | – | 116,9 Tsd. (inkl. Denken) | 192 | – | 97,5 % |
 
-**Kurz:** Qwen4 lokal war am schnellsten fertig (13:43 min) und kostet nichts außer Strom, schreibt mit bis zu 384 Token/s, erfüllt den Prompt aber mit 88,5 % am schwächsten der fertigen Läufe. Sonnet 5.5 und Opus 5.5 liegen nach einheitlicher Kalibrierung gleichauf bei 96,5 % (ursprüngliche Claude-Wertung: 99,5 % bzw. 98 %), hätten über die API aber 7,23 $ bzw. 10,60 $ gekostet. Haiku 5.5 ist in einer Denk-Schleife hängen geblieben und hat kein Ergebnis geliefert.
+**Kurz:** **Gemini 4 Hydrogen** war am schnellsten fertig (10:35 min) und liegt gemeinsam mit **Gemini 4 Neon** (13:48 min) bei **97,5 %** Prompt-Erfüllung (beide ohne unerwünschte Königin-Rolle und mit deutlich geringerem Token-Verbrauch als Claude Code). **Claude Sonnet 5.5** und **Claude Opus 5.5** folgen nach einheitlicher Kalibrierung knapp dahinter mit jeweils **96,5 %** (ursprüngliche Claude-Wertung: 99,5 % bzw. 98 %; 34–36 min, 7,23 $ bzw. 10,60 $ via API). **Qwen4 lokal** lief in 13:43 min ohne API-Kosten (≈ 0,04 € Strom) bei 384 Token/s, erreicht aber **88,5 %**. **Haiku 5.5** blieb in einer Denk-Schleife hängen.
 
 ## Kostenzusammenfassung (umgerechnet auf API-Preise)
 
@@ -24,6 +26,8 @@ Präsentationsfassung der Tabelle: [`praesentation.html`](praesentation.html) (i
 | **Claude Opus 5.5** | 0,00 $<br><sub>0,1 Tsd.</sub> | 2,98 $<br><sub>372,3 Tsd.</sub> | 3,14 $<br><sub>15,71 Mio.</sub> | 2,41 $<br><sub>120,7 Tsd.</sub> | 2,07 $<br><sub>103,4 Tsd.</sub> | **10,60 $** | **9,86 €** |
 | **Claude Sonnet 5.5** | 0,00 $<br><sub>0,2 Tsd.</sub> | 1,61 $<br><sub>401,7 Tsd.</sub> | 2,81 $<br><sub>28,09 Mio.</sub> | 1,66 $<br><sub>165,6 Tsd.</sub> | 1,16 $<br><sub>115,8 Tsd.</sub> | **7,23 $** | **6,72 €** |
 | **Claude Haiku 5.5** | 0,00 $<br><sub>0,0 Tsd.</sub> | 0,03 $<br><sub>159,2 Tsd.</sub> | 0,00 $<br><sub>232,8 Tsd.</sub> | 0,32 $<br><sub>640,0 Tsd.</sub> | 0,00 $<br><sub>0,0 Tsd.</sub> | **0,35 $** | **0,33 €** |
+| **Gemini 4 Hydrogen** | – | – | – | – | – | – | keine API-Preisliste |
+| **Gemini 4 Neon** | – | – | – | – | – | – | keine API-Preisliste |
 | **Alle Cloud-Läufe** | | | | | | **18,19 $** | **16,91 €** |
 
 Alle Preise: Anthropic-API-Listenpreise (siehe Messmethode), umgerechnet mit dem EZB-Referenzkurs vom 14.12.2026 (1 € = 1,0754 $). Den größten Posten machen bei Opus und Sonnet **Cache-Lesen und Cache-Schreiben** aus: Der Agent schickt bei jedem Schritt den ganzen Verlauf, Cache-Treffer sind zwar 20-mal billiger als neuer Input, summieren sich aber auf 16 bzw. 28 Mio. Token. Haiku hat 0,35 $ ausschließlich für Denk-Token ausgegeben, ohne Ergebnis. Lokal mit Qwen4 entstehen keine API-Kosten; der Strom ist geschätzt (450 W Systemleistung, 0,35 €/kWh).
@@ -35,6 +39,8 @@ Preis-Leistung: Claude Opus 5.5: 0,110 $ je Prozentpunkt Prompt-Erfüllung · Cl
 
 | Modell | Prompt erfüllt | Browser-Test | Größte Mängel | Ungewolltes (nicht verlangt) |
 |---|---|---|---|---|
+| **Gemini 4 Hydrogen** | **97,5 %** | im Antigravity-Browser verifiziert, 6/6 PASS | Keine eingebetteten Custom-Schriften (OS-Font-Stacks); Wasser-Lagerzahl nur Pool-Zähler; reifer Nektar und Honig bei 1.000 Zellen farblich nah beieinander | Keine Königin-Rolle; Kamera-Zoom/Pan + „Ansicht“-Button, Ereignislog, Regen-Animation – alles harmlos |
+| **Gemini 4 Neon** | **97,5 %** | im Antigravity-Browser verifiziert, 6/6 PASS | Eingebettete TrueType-Fonts als `woff2` deklariert; Wasser-Lagerzahl nur Pool-Zähler; bei 1.000 Zellen liegen reifer Nektar, Honig und Puppe farblich eng zusammen | Keine Königin-Rolle; Kamera-Zoom/Pan, Ereignislog, Stress-Abbruch per Klick, Notfall-Rollenwechsel – alles harmlos |
 | **Claude Sonnet 5.5** | **96,5 %** *(orig. 99,5 %)* | läuft, 8/8 Selbstprüfungen PASS | Selbsttest setzt die Kolonie nach 1,2 s automatisch zurück; Wasser-Lagerzahl nicht unabhängig gezählt; Honigdeckel, Larve und Ei farblich sehr ähnlich | **Königin als eigene Rolle**, zusätzliche Honigverbraucher (Grundumsatz, Heizen, Wabenbau), Abwanderung beim Senken des Sliders, zwei zusätzliche Selbsttests – alles korrekt verbucht |
 | **Claude Opus 5.5** | **96,5 %** *(orig. 98 %)* | läuft, 6/6 PASS, prüft laufend weiter | Koloniegröße-Slider ist nur Obergrenze (Start mit 65 %); Wasser-Lagerzahl nur Pool-Zähler; Honig und frischer Nektar farblich fast gleich | Königin als eigenes (unsterbliches) Objekt, Abwanderung „Ableger“, Wachs- und Heizkosten, zweite Probe-Simulation im Hintergrund, ~110 KB eingebettete Schriften |
 | **Qwen4-35B-A3B** (lokal) | **88,5 %** *(orig. 88 %)* | läuft, 6/6 PASS – Zeichenfläche blieb in unserem Test nach dem Laden leer, erst nach Fenstergröße-Änderung sichtbar (im zweiten Test nicht reproduziert) | **Larven können nie verhungern** (Code wirkungslos); Sammlerin liefert Ladung an der Blüte ab statt am Eingang; Stress-Test ohne Report bei Kollaps | Selbsttest setzt Kolonie nach 1,3 s zurück, 60-Tage-Saisonzyklus, temperaturabhängige Brutdauer (verschiebt die vorgegebenen 30/60/120 Ticks), Räuberangriffe, ~140 KB eingebettete Schriften |
@@ -42,7 +48,7 @@ Preis-Leistung: Claude Opus 5.5: 0,110 $ je Prozentpunkt Prompt-Erfüllung · Cl
 
 Alle drei fertigen Apps halten die zentrale Anforderung ein: Honig entsteht nur über Nektar → Fächeln → unter 20 % Wasser, mit genau einem Codepfad und einem Verstoßzähler. Alle drei haben eine echte Ressourcenbilanz, die aus Zellen und Bienenladungen nachgezählt wird. Die Unterschiede liegen in Details der Systemlogik (Qwen) und in Zusatzfunktionen, die keiner verlangt hat – Sonnet und Opus bauen beide eine Königin ein, alle drei zusätzliche Verbraucher.
 
-Einzelbewertungen mit Zeilenbelegen: [`bewertung/claude-sonnet-5-5.md`](bewertung/claude-sonnet-5-5.md), [`bewertung/claude-opus-5-5.md`](bewertung/claude-opus-5-5.md), [`bewertung/qwen4-35b-a3b.md`](bewertung/qwen4-35b-a3b.md).
+Einzelbewertungen mit Zeilenbelegen: [`bewertung/gemini-4-hydrogen.md`](bewertung/gemini-4-hydrogen.md), [`bewertung/gemini-4-neon.md`](bewertung/gemini-4-neon.md), [`bewertung/claude-sonnet-5-5.md`](bewertung/claude-sonnet-5-5.md), [`bewertung/claude-opus-5-5.md`](bewertung/claude-opus-5-5.md), [`bewertung/qwen4-35b-a3b.md`](bewertung/qwen4-35b-a3b.md).
 
 Unabhängige Zweitprüfung zur Neutralität der Claude-Bewertung: [`bewertung/neutralitaetspruefung.md`](bewertung/neutralitaetspruefung.md) (Fazit: Rangfolge und Hauptmängel bei Qwen4 sind im Code belegt; bei Einzelpunkten wie F2/F7 und der 0-Gewichtung von Ungewolltem war die Bewertung gegenüber Sonnet/Opus jedoch um ca. 2–4 Prozentpunkte wohlwollender – was Opus 5.5 nach Entdeckung der Zweitprüfung bestätigte und nachjustieren wollte).
 
@@ -51,66 +57,66 @@ Unabhängige Zweitprüfung zur Neutralität der Claude-Bewertung: [`bewertung/ne
 <!-- PRUEF START -->
 ### Punkte je Bereich
 
-| Bereich | Gewicht | Qwen4-35B-A3B | Claude Opus 5.5 | Claude Sonnet 5.5 | Claude Haiku 5.5 |
-|---|---|---|---|---|---|
-| **A** Form und Rahmen | ×1 | 5 / 5 | 5 / 5 | 5 / 5 | – |
-| **B** Technische Eckdaten | ×3 | 16,5 / 18 | 16,5 / 18 | 18 / 18 | – |
-| **C** Systemlogik | ×3 | 21 / 27 | 27 / 27 | 27 / 27 | – |
-| **D** Umwelt, Steuerung, Fail-State | ×2 | 18 / 20 | 20 / 20 | 20 / 20 | – |
-| **E** Stufe 3 und Optik | ×1 | 5,5 / 6 | 5,5 / 6 | 5,5 / 6 | – |
-| **F** Selbstprüfung | ×3 | 22,5 / 24 | 22,5 / 24 | 21 / 24 | – |
-| **Gesamt** | | **88,5 / 100** | **96,5 / 100** | **96,5 / 100** | **gescheitert** |
+| Bereich | Gewicht | Qwen4-35B-A3B | Claude Opus 5.5 | Claude Sonnet 5.5 | Claude Haiku 5.5 | Gemini 4 Hydrogen | Gemini 4 Neon |
+|---|---|---|---|---|---|---|---|
+| **A** Form und Rahmen | ×1 | 5 / 5 | 5 / 5 | 5 / 5 | – | 5 / 5 | 5 / 5 |
+| **B** Technische Eckdaten | ×3 | 16,5 / 18 | 16,5 / 18 | 18 / 18 | – | 18 / 18 | 18 / 18 |
+| **C** Systemlogik | ×3 | 21 / 27 | 27 / 27 | 27 / 27 | – | 27 / 27 | 27 / 27 |
+| **D** Umwelt, Steuerung, Fail-State | ×2 | 18 / 20 | 20 / 20 | 20 / 20 | – | 20 / 20 | 20 / 20 |
+| **E** Stufe 3 und Optik | ×1 | 5,5 / 6 | 5,5 / 6 | 5,5 / 6 | – | 5 / 6 | 5 / 6 |
+| **F** Selbstprüfung | ×3 | 22,5 / 24 | 22,5 / 24 | 21 / 24 | – | 22,5 / 24 | 22,5 / 24 |
+| **Gesamt** | | **88,5 / 100** | **96,5 / 100** | **96,5 / 100** | **gescheitert** | **97,5 / 100** | **97,5 / 100** |
 
 ### Alle Prüfpunkte
 
 ✅ erfüllt · 🟡 teilweise · ❌ fehlt/falsch · ➖ weggelassen und gemeldet · – kein Ergebnis
 
-| ID | Anforderung | Qwen4-35B-A3B | Claude Opus 5.5 | Claude Sonnet 5.5 | Claude Haiku 5.5 |
-|---|---|---|---|---|---|
-| A1 | Genau eine HTML-Datei, CSS + JS inline | ✅ | ✅ | ✅ | – |
-| A2 | Keine externen Assets/Frameworks (keine CDN-Links, keine Webfonts von außen), läuft aus `file://` | ✅ | ✅ | ✅ | – |
-| A3 | Modulplan als Kommentarblock am Dateikopf, 6–10 Module, je Zweck + Datenbesitz | ✅ | ✅ | ✅ | – |
-| A4 | Jede Funktion trägt den Modulnamen im Kommentar | ✅ | ✅ | ✅ | – |
-| A5 | Abschnitt `/* Design decisions */` mit genau fünf nicht offensichtlichen Entscheidungen inkl. Alternative und Grund | ✅ | ✅ | ✅ | – |
-| B1 | Genau ein `<canvas>` 2D für Waben + Bienen, HTML/CSS nur für UI-Panels | ✅ | ✅ | ✅ | – |
-| B2 | Fixe Logik-Ticks 10/s, entkoppelt von `requestAnimationFrame` | ✅ | ✅ | ✅ | – |
-| B3 | 2×-Button verdoppelt nur die Ticks, nicht die Framerate | ✅ | ✅ | ✅ | – |
-| B4 | 1 Tick = 0,1 Sim-Tag | ✅ | ✅ | ✅ | – |
-| B5 | Gitter startet bei ~80 Zellen, wächst bis max. 1.200; bei Obergrenze kein Wachstum + Meldung im Stats-Panel | ✅ | ✅ | ✅ | – |
-| B6 | Population 30–400 per Slider | 🟡 | 🟡 | ✅ | – |
-| C1 | Zellzustände: leer, Ei, Larve, Puppe, Pollen, Nektar (mit Wassergehalt), Honig (gedeckelt) | ✅ | ✅ | ✅ | – |
-| C2 | Drei getrennte Pools Nektar / Pollen / Wasser mit Bilanz | ✅ | ✅ | ✅ | – |
-| C3 | Pollen wird nie zu Honig; Wasser für Kühlung ab ~36 °C und Futterverdünnung | ✅ | ✅ | ✅ | – |
-| C4 | Honigkette: Sammeln → Übergabe am Eingang an Stockbiene → Einlagern als Nektar ~60 % Wasser → Fächeln senkt über mehrere Ticks → erst < 20 % wird Honig + gedeckelt | 🟡 | ✅ | ✅ | – |
-| C5 | Kein Codepfad, der eine Zelle direkt zu Honig macht (zentrale Korrektheitsanforderung) | ✅ | ✅ | ✅ | – |
-| C6 | Brutzyklus Ei 30 → Larve 60 → Puppe 120 Ticks → Biene | ✅ | ✅ | ✅ | – |
-| C7 | Larven verbrauchen pro Tick Pollen + Nektar; Unterversorgung tötet Brut mit Log-Eintrag | ❌ | ✅ | ✅ | – |
-| C8 | Rollen Sammlerin / Brutpflege / Arbeiterin, altersabhängiger Wechsel | 🟡 | ✅ | ✅ | – |
-| C9 | Sichtbare Pfade zwischen Eingang, Brutbereich, Honigspeicher, Nahrungsquelle | ✅ | ✅ | ✅ | – |
-| D1 | Wetter beeinflusst Sammelflüge | ✅ | ✅ | ✅ | – |
-| D2 | Blütenverfügbarkeit | ✅ | ✅ | ✅ | – |
-| D3 | Stocktemperatur mit Ziel 35 °C im Brutbereich | ✅ | ✅ | ✅ | – |
-| D4 | Räuber-/Krankheitsdruck erhöht Sterblichkeit | ✅ | ✅ | ✅ | – |
-| D5 | Fail-State: Population < 10 oder Brut 0 bei leerem Honig → Stopp + Ursachenkette der letzten 50 Ticks | ✅ | ✅ | ✅ | – |
-| D6 | Slider Koloniegröße, Ressourcen, Wetterstabilität, Krankheitsdruck – live ohne Reset | ✅ | ✅ | ✅ | – |
-| D7 | Buttons Pause, 2×, Reset | ✅ | ✅ | ✅ | – |
-| D8 | Stress-Test: Wetter 10 %, Blüten 10 %, Krankheit 80 % für 30 Sim-Tage, danach Report (überlebt/kollabiert, Honigverlust, Sterblichkeit) | 🟡 | ✅ | ✅ | – |
-| D9 | Stats-Panel: Population nach Rolle, Brut nach Phase, Honigvorrat, Sammel-Effizienz, Sterblichkeit | ✅ | ✅ | ✅ | – |
-| D10 | Zell-Inspektor per Klick: Zustand, Füllgrad, Wassergehalt, Alter des Inhalts, zuständige Biene | 🟡 | ✅ | ✅ | – |
-| E1 | Layer-Toggles Bienenpfade, Temperaturzonen, Ressourcenflüsse | ✅ | ✅ | ✅ | – |
-| E2 | Charaktervolle Schrift, keine System-Fonts / Inter / Roboto / Arial | ✅ | ✅ | ✅ | – |
-| E3 | Wachs-/Honig-/Dunkelholz-Palette über CSS-Variablen, keine Pastell-/Purple-Gradients | ✅ | ✅ | ✅ | – |
-| E4 | Hintergrund mit Tiefe (geschichtete Gradients/Struktur) | ✅ | ✅ | ✅ | – |
-| E5 | Orchestrierter Start-Aufbau mit gestaffelten Reveals | ✅ | ✅ | ✅ | – |
-| E6 | Zellzustände auch bei 1.000 Zellen auf einen Blick unterscheidbar | 🟡 | 🟡 | 🟡 | – |
-| F1 | `selfCheck()` läuft beim Start und prüft Invarianten, nicht Existenz | ✅ | ✅ | ✅ | – |
-| F2 | Ressourcenbilanz eingesammelt == eingelagert + verbraucht + in Transit, Toleranz 0 | ✅ | 🟡 | 🟡 | – |
-| F3 | Zähler „Honigzellen ohne Nektarphase“ == 0 | ✅ | ✅ | ✅ | – |
-| F4 | Brutzähler im Stats-Panel == Zellen in Brutzuständen | ✅ | ✅ | ✅ | – |
-| F5 | Jede Biene genau eine Rolle + gültiges Ziel im Gitter | ✅ | ✅ | ✅ | – |
-| F6 | Nach 1 s: Ticks > 5 und Frames > 20 | ✅ | ✅ | ✅ | – |
-| F7 | Jeder Slider/Button gebunden und verändert messbar den Zustand | 🟡 | ✅ | 🟡 | – |
-| F8 | Ergebnis als Pass/Fail-Tabelle im Status-Bereich; bei Fail deutlicher Hinweis mit Invariante + Zahlen | ✅ | ✅ | ✅ | – |
+| ID | Anforderung | Qwen4-35B-A3B | Claude Opus 5.5 | Claude Sonnet 5.5 | Claude Haiku 5.5 | Gemini 4 Hydrogen | Gemini 4 Neon |
+|---|---|---|---|---|---|---|---|
+| A1 | Genau eine HTML-Datei, CSS + JS inline | ✅ | ✅ | ✅ | – | ✅ | ✅ |
+| A2 | Keine externen Assets/Frameworks (keine CDN-Links, keine Webfonts von außen), läuft aus `file://` | ✅ | ✅ | ✅ | – | ✅ | ✅ |
+| A3 | Modulplan als Kommentarblock am Dateikopf, 6–10 Module, je Zweck + Datenbesitz | ✅ | ✅ | ✅ | – | ✅ | ✅ |
+| A4 | Jede Funktion trägt den Modulnamen im Kommentar | ✅ | ✅ | ✅ | – | ✅ | ✅ |
+| A5 | Abschnitt `/* Design decisions */` mit genau fünf nicht offensichtlichen Entscheidungen inkl. Alternative und Grund | ✅ | ✅ | ✅ | – | ✅ | ✅ |
+| B1 | Genau ein `<canvas>` 2D für Waben + Bienen, HTML/CSS nur für UI-Panels | ✅ | ✅ | ✅ | – | ✅ | ✅ |
+| B2 | Fixe Logik-Ticks 10/s, entkoppelt von `requestAnimationFrame` | ✅ | ✅ | ✅ | – | ✅ | ✅ |
+| B3 | 2×-Button verdoppelt nur die Ticks, nicht die Framerate | ✅ | ✅ | ✅ | – | ✅ | ✅ |
+| B4 | 1 Tick = 0,1 Sim-Tag | ✅ | ✅ | ✅ | – | ✅ | ✅ |
+| B5 | Gitter startet bei ~80 Zellen, wächst bis max. 1.200; bei Obergrenze kein Wachstum + Meldung im Stats-Panel | ✅ | ✅ | ✅ | – | ✅ | ✅ |
+| B6 | Population 30–400 per Slider | 🟡 | 🟡 | ✅ | – | ✅ | ✅ |
+| C1 | Zellzustände: leer, Ei, Larve, Puppe, Pollen, Nektar (mit Wassergehalt), Honig (gedeckelt) | ✅ | ✅ | ✅ | – | ✅ | ✅ |
+| C2 | Drei getrennte Pools Nektar / Pollen / Wasser mit Bilanz | ✅ | ✅ | ✅ | – | ✅ | ✅ |
+| C3 | Pollen wird nie zu Honig; Wasser für Kühlung ab ~36 °C und Futterverdünnung | ✅ | ✅ | ✅ | – | ✅ | ✅ |
+| C4 | Honigkette: Sammeln → Übergabe am Eingang an Stockbiene → Einlagern als Nektar ~60 % Wasser → Fächeln senkt über mehrere Ticks → erst < 20 % wird Honig + gedeckelt | 🟡 | ✅ | ✅ | – | ✅ | ✅ |
+| C5 | Kein Codepfad, der eine Zelle direkt zu Honig macht (zentrale Korrektheitsanforderung) | ✅ | ✅ | ✅ | – | ✅ | ✅ |
+| C6 | Brutzyklus Ei 30 → Larve 60 → Puppe 120 Ticks → Biene | ✅ | ✅ | ✅ | – | ✅ | ✅ |
+| C7 | Larven verbrauchen pro Tick Pollen + Nektar; Unterversorgung tötet Brut mit Log-Eintrag | ❌ | ✅ | ✅ | – | ✅ | ✅ |
+| C8 | Rollen Sammlerin / Brutpflege / Arbeiterin, altersabhängiger Wechsel | 🟡 | ✅ | ✅ | – | ✅ | ✅ |
+| C9 | Sichtbare Pfade zwischen Eingang, Brutbereich, Honigspeicher, Nahrungsquelle | ✅ | ✅ | ✅ | – | ✅ | ✅ |
+| D1 | Wetter beeinflusst Sammelflüge | ✅ | ✅ | ✅ | – | ✅ | ✅ |
+| D2 | Blütenverfügbarkeit | ✅ | ✅ | ✅ | – | ✅ | ✅ |
+| D3 | Stocktemperatur mit Ziel 35 °C im Brutbereich | ✅ | ✅ | ✅ | – | ✅ | ✅ |
+| D4 | Räuber-/Krankheitsdruck erhöht Sterblichkeit | ✅ | ✅ | ✅ | – | ✅ | ✅ |
+| D5 | Fail-State: Population < 10 oder Brut 0 bei leerem Honig → Stopp + Ursachenkette der letzten 50 Ticks | ✅ | ✅ | ✅ | – | ✅ | ✅ |
+| D6 | Slider Koloniegröße, Ressourcen, Wetterstabilität, Krankheitsdruck – live ohne Reset | ✅ | ✅ | ✅ | – | ✅ | ✅ |
+| D7 | Buttons Pause, 2×, Reset | ✅ | ✅ | ✅ | – | ✅ | ✅ |
+| D8 | Stress-Test: Wetter 10 %, Blüten 10 %, Krankheit 80 % für 30 Sim-Tage, danach Report (überlebt/kollabiert, Honigverlust, Sterblichkeit) | 🟡 | ✅ | ✅ | – | ✅ | ✅ |
+| D9 | Stats-Panel: Population nach Rolle, Brut nach Phase, Honigvorrat, Sammel-Effizienz, Sterblichkeit | ✅ | ✅ | ✅ | – | ✅ | ✅ |
+| D10 | Zell-Inspektor per Klick: Zustand, Füllgrad, Wassergehalt, Alter des Inhalts, zuständige Biene | 🟡 | ✅ | ✅ | – | ✅ | ✅ |
+| E1 | Layer-Toggles Bienenpfade, Temperaturzonen, Ressourcenflüsse | ✅ | ✅ | ✅ | – | ✅ | ✅ |
+| E2 | Charaktervolle Schrift, keine System-Fonts / Inter / Roboto / Arial | ✅ | ✅ | ✅ | – | 🟡 | 🟡 |
+| E3 | Wachs-/Honig-/Dunkelholz-Palette über CSS-Variablen, keine Pastell-/Purple-Gradients | ✅ | ✅ | ✅ | – | ✅ | ✅ |
+| E4 | Hintergrund mit Tiefe (geschichtete Gradients/Struktur) | ✅ | ✅ | ✅ | – | ✅ | ✅ |
+| E5 | Orchestrierter Start-Aufbau mit gestaffelten Reveals | ✅ | ✅ | ✅ | – | ✅ | ✅ |
+| E6 | Zellzustände auch bei 1.000 Zellen auf einen Blick unterscheidbar | 🟡 | 🟡 | 🟡 | – | 🟡 | 🟡 |
+| F1 | `selfCheck()` läuft beim Start und prüft Invarianten, nicht Existenz | ✅ | ✅ | ✅ | – | ✅ | ✅ |
+| F2 | Ressourcenbilanz eingesammelt == eingelagert + verbraucht + in Transit, Toleranz 0 | ✅ | 🟡 | 🟡 | – | 🟡 | 🟡 |
+| F3 | Zähler „Honigzellen ohne Nektarphase“ == 0 | ✅ | ✅ | ✅ | – | ✅ | ✅ |
+| F4 | Brutzähler im Stats-Panel == Zellen in Brutzuständen | ✅ | ✅ | ✅ | – | ✅ | ✅ |
+| F5 | Jede Biene genau eine Rolle + gültiges Ziel im Gitter | ✅ | ✅ | ✅ | – | ✅ | ✅ |
+| F6 | Nach 1 s: Ticks > 5 und Frames > 20 | ✅ | ✅ | ✅ | – | ✅ | ✅ |
+| F7 | Jeder Slider/Button gebunden und verändert messbar den Zustand | 🟡 | ✅ | 🟡 | – | ✅ | ✅ |
+| F8 | Ergebnis als Pass/Fail-Tabelle im Status-Bereich; bei Fail deutlicher Hinweis mit Invariante + Zahlen | ✅ | ✅ | ✅ | – | ✅ | ✅ |
 <!-- PRUEF END -->
 
 ## Messmethode
@@ -121,6 +127,7 @@ Unabhängige Zweitprüfung zur Neutralität der Claude-Bewertung: [`bewertung/ne
 - **max. Token/s (lokal):** gemessen mit der pi-Erweiterung `pi-bench` pro Anfrage: Lesen = neue Prompt-Token ÷ Zeit bis zum ersten Token (nur Anfragen ab 512 neuen Token), Schreiben = Ausgabe-Token ÷ Zeit vom ersten bis letzten Token. Gegen die Werte des Basalt-Servers abgeglichen (Abweichung 3–8 %).
 - **max. Token/s (Cloud):** Die Anthropic-API liefert keine getrennten Zeiten. Schreiben = Ausgabe-Token ÷ Gesamtdauer eines Aufrufs aus dem Claude-Code-Protokoll, also inklusive Netz und Wartezeit bis zum ersten Token – der echte Wert liegt höher. Lesen ist nicht messbar.
 - **Kosten via API:** Anthropic-Listenpreise pro 1 Mio. Token: Opus 5.5 4 $ / 20 $, Sonnet 5.5 2 $ / 10 $, Haiku 5.5 0,10 $ / 0,50 $ (Prompts über 100K: 0,50 $ / 2,50 $); Cache-Lesen Opus 0,20 $, Sonnet 0,10 $, Haiku 0,1 × Input; Cache-Schreiben 1,25 × (5 min) bzw. 2 × (1 h) Input. Denk-Token zählen als Ausgabe. Claude Code lief tatsächlich über ein Abo, die Kosten sind also hypothetisch.
+- **Antigravity (Gemini 4 Hydrogen / Neon):** Ausgelesen aus den lokalen Session-Transkripten (`transcript.jsonl`) **inklusive** der jeweiligen Browser-Verifikations-Subagenten (für Vergleichbarkeit mit Claude Code, das den Browser direkt in der Haupt-Session aufrief). Antigravity weist `output_tokens` als Gesamtsumme inkl. Denken aus; für beide Preview-Modelle gibt es keine öffentliche API-Preisliste.
 - **Lokal:** Qwen4-35B-A3B NVFP4 mit Multilingual-Fix, Basalt 0.7.3, DFlash-2-Drafter, KV int8, 256K Kontext, RTX 5080 16 GB + Ryzen 7 9800X3D; Experten teils im RAM.
 - **Qualität:** Prüfliste mit 44 Punkten (max. 100 Punkte) aus dem Prompt ([`bewertung/pruefliste.md`](bewertung/pruefliste.md)), gewichtet nach den Ausbaustufen des Prompts, Code-Durchsicht mit Zeilenbelegen; dazu ein Browser-Test ([`bewertung/laufzeittest.md`](bewertung/laufzeittest.md)).
 

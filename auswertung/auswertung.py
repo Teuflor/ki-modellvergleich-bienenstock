@@ -143,6 +143,40 @@ def pi_lauf(cfg):
         "kosten_usd": 0.0,
     }
 
+def antigravity_lauf(cfg):
+    zeilen = [json.loads(l) for l in open(Path(cfg["datei"]).expanduser()) if l.strip()]
+    start = ts(zeilen[0]["created_at"]) if zeilen else None
+    pr = [d for d in zeilen if d.get("type") == "PLANNER_RESPONSE"]
+    ende = ts(pr[-1]["created_at"]) if pr else None
+    neu = sum(d.get("input_tokens", 0) for d in pr)
+    cache = sum(d.get("cache_read_tokens", 0) for d in pr)
+    out = sum(d.get("output_tokens", 0) for d in pr)
+    aufrufe = len(pr)
+    raten = []
+    for i, d in enumerate(zeilen):
+        if d.get("type") == "PLANNER_RESPONSE" and d.get("output_tokens", 0) >= 300 and i + 1 < len(zeilen):
+            dt = ts(zeilen[i + 1]["created_at"]) - ts(d["created_at"])
+            if dt > 0:
+                raten.append(d["output_tokens"] / dt)
+    if cfg.get("subagent_datei"):
+        sp = Path(cfg["subagent_datei"]).expanduser()
+        if sp.exists():
+            sz = [json.loads(l) for l in open(sp) if l.strip()]
+            spr = [d for d in sz if d.get("type") == "PLANNER_RESPONSE"]
+            neu += sum(d.get("input_tokens", 0) for d in spr)
+            cache += sum(d.get("cache_read_tokens", 0) for d in spr)
+            out += sum(d.get("output_tokens", 0) for d in spr)
+            aufrufe += len(spr)
+    return {
+        "aufrufe": aufrufe, "dauer_s": (ende - start) if start and ende else None,
+        "modellzeit_s": None, "gelesen": neu + cache, "neu": neu, "cache": cache,
+        "geschrieben": out, "denk": None,
+        "prefill_max": None,
+        "decode_max": max(raten) if raten else None,
+        "decode_median": sorted(raten)[len(raten) // 2] if raten else None,
+        "kosten_usd": None,
+    }
+
 def mmss(s):
     if s is None:
         return "–"
@@ -169,8 +203,13 @@ def html_tabelle(rows, out, vorlaeufig=False, extra=""):
     for r in rows:
         lokal = r["engine"].lower().startswith("basalt")
         cache_pct = 100 * r["cache"] / r["gelesen"] if r["gelesen"] else 0
-        denk_pct = 100 * r["denk"] / r["geschrieben"] if r["geschrieben"] else 0
-        kosten = '<b>0 $</b><small>lokal · nur Strom</small>' if lokal else (f'<b>{r["kosten_usd"]:.2f} $</b>'.replace('.', ',') + f'<small>≈ {r["kosten_usd"] / USD_JE_EUR:.2f} € · API-Preis</small>'.replace('.', ','))
+        denk_txt = f"{100 * r['denk'] / r['geschrieben']:.0f} % Denken" if (r["denk"] is not None and r["geschrieben"]) else "inkl. Denken"
+        if lokal:
+            kosten = '<b>0 $</b><small>lokal · nur Strom</small>'
+        elif r["kosten_usd"] is None:
+            kosten = '<b>–</b><small>keine API-Preisliste</small>'
+        else:
+            kosten = (f'<b>{r["kosten_usd"]:.2f} $</b>'.replace('.', ',') + f'<small>≈ {r["kosten_usd"] / USD_JE_EUR:.2f} € · API-Preis</small>'.replace('.', ','))
         trs.append(f"""
 <tr class="{'lokal' if lokal else 'cloud'}{' fail' if not r["qualitaet"] else ''}">
   <td class="modell"><b>{H.escape(r["modell"])}</b><small>{H.escape(r["agent"])} · {H.escape(r["engine"])}</small></td>
@@ -178,7 +217,7 @@ def html_tabelle(rows, out, vorlaeufig=False, extra=""):
   <td class="num"><b>{mmss(r["dauer_s"])}</b>{bar(r["dauer_s"], maxdauer, "zeit")}<small>{r["aufrufe"]} Modell-Aufruf{"" if r["aufrufe"] == 1 else "e"}</small></td>
   <td class="num"><b>{tok(r["gelesen"])}</b><small>{cache_pct:.0f} % aus Cache</small></td>
   <td class="num"><b>{rate(r["prefill_max"])}</b>{bar(r["prefill_max"], maxpre, "lesen")}<small>{'Token/s' if r["prefill_max"] else 'Cloud: nicht messbar'}</small></td>
-  <td class="num"><b>{tok(r["geschrieben"])}</b><small>{denk_pct:.0f} % Denken</small></td>
+  <td class="num"><b>{tok(r["geschrieben"])}</b><small>{denk_txt}</small></td>
   <td class="num"><b>{rate(r["decode_max"])}</b>{bar(r["decode_max"], maxdec, "schreiben")}<small>Token/s{'' if lokal else ' inkl. Wartezeit'}</small></td>
   <td class="num kosten">{kosten}</td>
   <td class="num quali"><b>{H.escape(r["qualitaet"] or "gescheitert")}</b><small>{H.escape(r["status"].replace("gescheitert – ", "") if r["status"] else "Prüfliste, 44 Punkte")}</small></td>
@@ -239,7 +278,7 @@ tr.sep td{{background:none;border:none;color:var(--honig);font-size:12px;letter-
 .hinweisbox li strong{{color:var(--text)}}
 </style></head><body>
 <h1>Bienenstock-Simulation · <span>Modellvergleich</span></h1>
-<p class="sub">Gleicher Prompt (Single-File-Web-App), vier Modelle · Agenten-Lauf bis zur fertigen Datei</p>
+<p class="sub">Gleicher Prompt (Single-File-Web-App), sechs Modelle · Agenten-Lauf bis zur fertigen Datei</p>
 {hinweis}
 <table>
 <thead>
@@ -362,10 +401,12 @@ def kosten_md(rows):
             md.append(f"| **{r['modell']}** | {d(k['in'])}<br><sub>{t(td['in'])}</sub> | {d(k['cw'])}<br><sub>{t(td['cw'])}</sub> "
                       f"| {d(k['cr'])}<br><sub>{t(td['cr'])}</sub> | {d(k['denk'])}<br><sub>{t(td['denk'])}</sub> "
                       f"| {d(k['text'])}<br><sub>{t(td['text'])}</sub> | **{d(ges)}** | **{e(ges)}** |")
-        else:
+        elif r["engine"].lower().startswith("basalt"):
             h = (r["dauer_s"] or 0) / 3600
             kwh = h * LOKAL_KW
             md.append(f"| **{r['modell']}** | – | – | – | – | – | 0 $ (lokal) | ≈ {kwh * STROM_EUR_KWH:.2f} € Strom".replace(".", ",", 1) + " |")
+        else:
+            md.append(f"| **{r['modell']}** | – | – | – | – | – | – | keine API-Preisliste |")
     md.append(f"| **Alle Cloud-Läufe** | | | | | | **{d(summe)}** | **{e(summe)}** |")
     return "\n".join(md), summe
 
@@ -396,11 +437,15 @@ def html_kosten(rows, summe):
             zellen = "".join(f'<td class="num"><b>{d(k[x])}</b><small>{tok(td[x])} Token</small></td>' for x in ("cw", "cr", "denk", "text"))
             trs.append(f'<tr class="cloud"><td class="modell"><b>{H.escape(r["modell"])}</b><div class="stack">{seg}</div></td>{zellen}'
                        f'<td class="num kosten"><b>{d(ges)}</b><small>{e(ges)}</small></td></tr>')
-        else:
+        elif r["engine"].lower().startswith("basalt"):
             kwh = (r["dauer_s"] or 0) / 3600 * LOKAL_KW
             trs.append(f'<tr class="lokal"><td class="modell"><b>{H.escape(r["modell"])}</b><small>läuft lokal, keine API-Kosten</small></td>'
                        f'<td colspan="4"><small>Strom geschätzt: {kwh:.2f} kWh ({LOKAL_KW * 1000:.0f} W × {mmss(r["dauer_s"])}) × {STROM_EUR_KWH:.2f} €/kWh</small></td>'.replace(".", ",")
                        + f'<td class="num kosten"><b>0 $</b><small>≈ {kwh * STROM_EUR_KWH:.2f} € Strom</small></td></tr>'.replace("0.", "0,"))
+        else:
+            trs.append(f'<tr class="cloud"><td class="modell"><b>{H.escape(r["modell"])}</b><small>{H.escape(r["agent"])} · {H.escape(r["engine"])}</small></td>'
+                       f'<td colspan="4"><small>keine öffentliche API-Preisliste verfügbar</small></td>'
+                       f'<td class="num kosten"><b>–</b><small>nicht berechenbar</small></td></tr>')
     trs.append(f'<tr class="summe"><td class="modell"><b>Alle Cloud-Läufe</b></td><td colspan="4"></td><td class="num kosten"><b>{d(summe)}</b><small>{e(summe)}</small></td></tr>')
     leg = "".join(f'<span><i style="background:{farben[x]}"></i>{n}</span>' for x, n in (("cw", "Cache schreiben"), ("cr", "Cache lesen"), ("denk", "Ausgabe: Denken"), ("text", "Ausgabe: Text/Code")))
     return f"""
@@ -414,7 +459,8 @@ def main():
     out_dir = Path(sys.argv[1]).resolve().parent
     rows = []
     for l in laeufe:
-        r = (pi_lauf if l["quelle"] == "pi" else claude_lauf)(l)
+        fn = {"pi": pi_lauf, "claude": claude_lauf, "antigravity": antigravity_lauf}[l["quelle"]]
+        r = fn(l)
         r.update({k: l[k] for k in ("name", "modell", "agent", "engine", "gpu", "denken", "datei_ergebnis")})
         r["qualitaet"] = l.get("qualitaet", "")
         r["status"] = l.get("status", "")
@@ -436,12 +482,14 @@ def main():
     md = [kopf, trenn]
     for r in rows:
         cache_pct = 100 * r["cache"] / r["gelesen"] if r["gelesen"] else 0
+        lokal = r["engine"].lower().startswith("basalt")
+        k_txt = "0 $ (lokal)" if lokal else ("–" if r["kosten_usd"] is None else f"{r['kosten_usd']:.2f} $".replace('.', ','))
+        dk_txt = tok(r["denk"]) if r["denk"] is not None else "inkl. Denken"
         md.append("| **{modell}** | {agent} · {engine} | {gpu} | {denken} | {dauer} | {les} ({cp:.0f} %) | {pre} "
                   "| {sch} ({dk}) | {dec} | {k} | {q} |".format(q=r["qualitaet"] or r["status"] or "–",
                       modell=r["modell"], agent=r["agent"], engine=r["engine"], gpu=r["gpu"], denken=r["denken"],
                       dauer=mmss(r["dauer_s"]), les=tok(r["gelesen"]), cp=cache_pct, pre=rate(r["prefill_max"]),
-                      sch=tok(r["geschrieben"]), dk=tok(r["denk"]), dec=rate(r["decode_max"]),
-                      k="0 $ (lokal)" if r["engine"].lower().startswith("basalt") else f"{r['kosten_usd']:.2f} $".replace('.', ',')))
+                      sch=tok(r["geschrieben"]), dk=dk_txt, dec=rate(r["decode_max"]), k=k_txt))
     (out_dir / "tabelle.md").write_text("\n".join(md) + "\n")
     root = out_dir.parent
     gruppen, punkte, md_pruef = pruefmatrix(rows, root)

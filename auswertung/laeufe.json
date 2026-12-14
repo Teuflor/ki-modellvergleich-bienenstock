@@ -51,5 +51,33 @@
   "qualitaet": "",
   "status": "gescheitert – 5 × 128K Denk-Token, kein Code, gestoppt",
   "bewertung": ""
+ },
+ {
+  "name": "gemini4-hydrogen",
+  "quelle": "antigravity",
+  "datei": "/home/tha_geri/.gemini/antigravity/brain/fa493d6a-1c2f-4697-ad63-8df1179b7f81/.system_generated/logs/transcript.jsonl",
+  "subagent_datei": "/home/tha_geri/.gemini/antigravity/brain/9ec6e395-150c-4442-bf5a-4a75d5594b66/.system_generated/logs/transcript.jsonl",
+  "modell": "Gemini 4 Hydrogen",
+  "agent": "Antigravity",
+  "engine": "Google Cloud",
+  "gpu": "– (Cloud)",
+  "denken": "high",
+  "datei_ergebnis": "bienenstock_gemini-4-hydrogen_antigravity.html",
+  "qualitaet": "97,5 %",
+  "bewertung": "gemini-4-hydrogen.md"
+ },
+ {
+  "name": "gemini4-neon",
+  "quelle": "antigravity",
+  "datei": "/home/tha_geri/.gemini/antigravity/brain/63f62c55-5efc-46c3-95be-bea3d5ef94e7/.system_generated/logs/transcript.jsonl",
+  "subagent_datei": "/home/tha_geri/.gemini/antigravity/brain/5d9c53e1-64ef-4d30-b9f8-df072123a9af/.system_generated/logs/transcript.jsonl",
+  "modell": "Gemini 4 Neon",
+  "agent": "Antigravity",
+  "engine": "Google Cloud",
+  "gpu": "– (Cloud)",
+  "denken": "high",
+  "datei_ergebnis": "bienenstock_gemini-4-neon_antigravity.html",
+  "qualitaet": "97,5 %",
+  "bewertung": "gemini-4-neon.md"
  }
 ]
