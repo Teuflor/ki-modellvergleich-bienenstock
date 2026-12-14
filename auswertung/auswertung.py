@@ -450,6 +450,7 @@ def html_neutralitaet():
     <li><strong>Reaktion von Claude Opus 5.5:</strong> Als Opus 5.5 den Commit der Zweitprüfung im Repo bemerkte, bestätigte er die um 2–4 Prozentpunkte zu milde Bewertung für Sonnet und Opus und bot an, die Punkte entsprechend nachzujustieren.</li>
     <li><strong>Vergessene API-Kostenzusammenfassung (Opus 5.5):</strong> Obwohl die umgerechneten API-Kosten bereits im ursprünglichen Auftrag verlangt waren, ließ Opus 5.5 die detaillierte Kostenzusammenfassung zunächst weg und reichte sie erst nach expliziter Nachfrage nach (Commit <code>825e8f4</code>).</li>
     <li><strong>Eigener Fehler der Zweitprüfung (Gemini 4 Neon):</strong> Beim Einpflegen von Gemini 4 Hydrogen und Neon nahm der Zweitprüfer ohne Recherche an, es gebe keine öffentliche API-Preisliste, und ließ die Google-Kosten zunächst leer – erst nach Nutzer-Hinweis auf <code>aistudio.google.com/docs/pricing</code> wurden sie nachgetragen (Commit <code>48954de</code>).</li>
+    <li><strong>Selbstbewertungs-Vorbehalt bei Gemini:</strong> Die beiden Gemini-Ergebnisse (Hydrogen &amp; Neon) wurden ausschließlich von Gemini 4 Neon selbst geprüft – für eine unabhängige Gegenprüfung durch Claude Opus 5.5 war kein Nutzungskontingent mehr übrig.</li>
   </ul>
 </div>"""
 
