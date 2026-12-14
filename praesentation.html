@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>Bienenstock-Simulation · Modellvergleich</title>
+<style>
+:root{--bg:#17110b;--bg2:#21180f;--line:#3a2b1b;--text:#f3e6d0;--mute:#b39b7c;--honig:#f2a83b;--wachs:#e9c46a;--cloud:#7fb7c9}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(1200px 600px at 80% -10%,#3a2510 0%,transparent 60%),linear-gradient(180deg,var(--bg2),var(--bg));color:var(--text);font:15px/1.35 "Segoe UI Variable","Noto Sans",system-ui,sans-serif;padding:48px 56px}
+h1{font:700 34px/1.1 Georgia,"Noto Serif",serif;margin:0 0 6px;letter-spacing:.2px}
+h1 span{color:var(--honig)}
+.sub{color:var(--mute);margin:0 0 28px}
+.vorl{display:inline-block;background:#5a2b0b;color:#ffd39a;border:1px solid #8a4a15;padding:4px 10px;border-radius:6px;margin:0 0 18px;font-size:13px}
+table{width:100%;border-collapse:separate;border-spacing:0 10px}
+th{text-align:left;font-weight:600;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);padding:0 14px 4px}
+th.grp{color:var(--honig);border-bottom:1px solid var(--line)}
+td{background:rgba(255,240,215,.035);padding:14px;vertical-align:top;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+td:first-child{border-left:4px solid var(--honig);border-radius:8px 0 0 8px}
+tr.cloud td:first-child{border-left-color:var(--cloud)}
+td:last-child{border-radius:0 8px 8px 0;border-right:1px solid var(--line)}
+td b{display:block;font-size:17px;font-weight:650;white-space:nowrap}
+td small{display:block;color:var(--mute);font-size:12px;margin-top:3px}
+td.modell b{font-size:18px}
+td.num b{font-variant-numeric:tabular-nums}
+td.kosten b{color:var(--wachs)}
+td.quali b{color:#9fd88a;font-size:20px}
+tr.fail td.quali b{color:#e8735a}
+tr.fail td{background:rgba(232,115,90,.05)}
+.bar{height:5px;background:rgba(255,255,255,.07);border-radius:3px;margin-top:6px;overflow:hidden}
+.bar span{display:block;height:100%;border-radius:3px}
+.bar.zeit span{background:#c98a3a}.bar.lesen span{background:var(--wachs)}.bar.schreiben span{background:var(--honig)}
+.legende{display:flex;gap:22px;color:var(--mute);font-size:12.5px;margin-top:18px;flex-wrap:wrap}
+.legende i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+</style></head><body>
+<h1>Bienenstock-Simulation · <span>Modellvergleich</span></h1>
+<p class="sub">Gleicher Prompt (Single-File-Web-App), vier Modelle · Agenten-Lauf bis zur fertigen Datei</p>
+
+<table>
+<thead>
+<tr><th class="grp" colspan="2">Setup</th><th class="grp">Zeit</th><th class="grp" colspan="2">Lesen (Prompt)</th><th class="grp" colspan="2">Schreiben (Antwort)</th><th class="grp">Kosten</th><th class="grp">Ergebnis</th></tr>
+<tr><th>Modell</th><th>Hardware</th><th>Dauer</th><th>Token</th><th>max. Token/s</th><th>Token</th><th>max. Token/s</th><th>via API</th><th>Prompt erfüllt</th></tr>
+</thead><tbody>
+<tr class="lokal">
+  <td class="modell"><b>Qwen4-35B-A3B (NVFP4, lokal)</b><small>pi 1.9.1 · Basalt 0.7.3</small></td>
+  <td><b>RTX 5080 16 GB</b><small>Denken: high</small></td>
+  <td class="num"><b>13:43 min</b><div class="bar zeit"><span style="width:28.5%"></span></div><small>72 Modell-Aufrufe</small></td>
+  <td class="num"><b>11,76 Mio.</b><small>98 % aus Cache</small></td>
+  <td class="num"><b>16.386</b><div class="bar lesen"><span style="width:100.0%"></span></div><small>Token/s</small></td>
+  <td class="num"><b>204,8 Tsd.</b><small>63 % Denken</small></td>
+  <td class="num"><b>384</b><div class="bar schreiben"><span style="width:100.0%"></span></div><small>Token/s</small></td>
+  <td class="num kosten"><b>0 $</b><small>lokal · nur Strom</small></td>
+  <td class="num quali"><b>88 %</b><small>Prüfliste, 45 Punkte</small></td>
+</tr>
+<tr class="cloud">
+  <td class="modell"><b>Claude Opus 5.5</b><small>Claude Code · Anthropic API (Cloud)</small></td>
+  <td><b>– (Cloud)</b><small>Denken: high</small></td>
+  <td class="num"><b>34:21 min</b><div class="bar zeit"><span style="width:71.4%"></span></div><small>61 Modell-Aufrufe</small></td>
+  <td class="num"><b>16,08 Mio.</b><small>98 % aus Cache</small></td>
+  <td class="num"><b>–</b><div class="bar lesen"><span style="width:0.0%"></span></div><small>Cloud: nicht messbar</small></td>
+  <td class="num"><b>224,1 Tsd.</b><small>54 % Denken</small></td>
+  <td class="num"><b>143</b><div class="bar schreiben"><span style="width:37.3%"></span></div><small>Token/s inkl. Wartezeit</small></td>
+  <td class="num kosten"><b>10,60 $</b><small>API-Listenpreis</small></td>
+  <td class="num quali"><b>98 %</b><small>Prüfliste, 45 Punkte</small></td>
+</tr>
+<tr class="cloud">
+  <td class="modell"><b>Claude Sonnet 5.5</b><small>Claude Code · Anthropic API (Cloud)</small></td>
+  <td><b>– (Cloud)</b><small>Denken: high</small></td>
+  <td class="num"><b>36:07 min</b><div class="bar zeit"><span style="width:75.1%"></span></div><small>88 Modell-Aufrufe</small></td>
+  <td class="num"><b>28,49 Mio.</b><small>99 % aus Cache</small></td>
+  <td class="num"><b>–</b><div class="bar lesen"><span style="width:0.0%"></span></div><small>Cloud: nicht messbar</small></td>
+  <td class="num"><b>281,4 Tsd.</b><small>59 % Denken</small></td>
+  <td class="num"><b>188</b><div class="bar schreiben"><span style="width:49.1%"></span></div><small>Token/s inkl. Wartezeit</small></td>
+  <td class="num kosten"><b>7,23 $</b><small>API-Listenpreis</small></td>
+  <td class="num quali"><b>99,5 %</b><small>Prüfliste, 45 Punkte</small></td>
+</tr>
+<tr class="cloud fail">
+  <td class="modell"><b>Claude Haiku 5.5</b><small>Claude Code · Anthropic API (Cloud)</small></td>
+  <td><b>– (Cloud)</b><small>Denken: high</small></td>
+  <td class="num"><b>48:06 min</b><div class="bar zeit"><span style="width:100.0%"></span></div><small>6 Modell-Aufrufe</small></td>
+  <td class="num"><b>392,0 Tsd.</b><small>59 % aus Cache</small></td>
+  <td class="num"><b>–</b><div class="bar lesen"><span style="width:0.0%"></span></div><small>Cloud: nicht messbar</small></td>
+  <td class="num"><b>640,0 Tsd.</b><small>100 % Denken</small></td>
+  <td class="num"><b>226</b><div class="bar schreiben"><span style="width:59.0%"></span></div><small>Token/s inkl. Wartezeit</small></td>
+  <td class="num kosten"><b>0,35 $</b><small>API-Listenpreis</small></td>
+  <td class="num quali"><b>gescheitert</b><small>5 × 128K Denk-Token, kein Code, gestoppt</small></td>
+</tr></tbody></table>
+<div class="legende"><span><i style="background:var(--honig)"></i>lokal (eigene Hardware)</span><span><i style="background:var(--cloud)"></i>Cloud (Anthropic API)</span>
+<span>Dauer: erster Prompt bis letzte Antwort · Lesen inkl. Cache-Treffer · Schreiben inkl. Denk-Token · Cloud-Raten inkl. Netz- und Wartezeit</span></div>
+</body></html>

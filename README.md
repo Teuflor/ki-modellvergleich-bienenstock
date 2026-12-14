@@ -1,0 +1,50 @@
+# Bienenstock-Simulation – Modellvergleich
+
+Vier KI-Modelle bekommen denselben anspruchsvollen Prompt ([`prompt.md`](prompt.md)): eine interaktive Bienenstock-Simulation als **eine** HTML-Datei, mit korrekter Systemlogik (Honigkette, Brutzyklus, Ressourcenbilanz), Steuerung, Stress-Test und eingebauter Selbstprüfung. Gemessen wurden Zeit, Token, Geschwindigkeit und (bei Cloud-Modellen) die Kosten zu API-Preisen; danach wurde jedes Ergebnis gegen eine Prüfliste aus dem Prompt bewertet und im Browser getestet.
+
+Präsentationsfassung der Tabelle: [`praesentation.html`](praesentation.html) (im Browser öffnen, 16:9).
+
+## Ergebnis
+
+| Modell | Agent · Engine | GPU | Denken | Dauer | Lesen gesamt (davon Cache) | max. Lesen t/s | Schreiben (davon Denken) | max. Schreiben t/s | Kosten via API | Erfüllung Prompt |
+|---|---|---|---|---|---|---|---|---|---|---|
+| **Qwen4-35B-A3B (NVFP4, lokal)** | pi 1.9.1 · Basalt 0.7.3 | RTX 5080 16 GB | high | 13:43 min | 11,76 Mio. (98 %) | 16.386 | 204,8 Tsd. (129,0 Tsd.) | 384 | 0 $ (lokal) | 88 % |
+| **Claude Opus 5.5** | Claude Code · Anthropic API (Cloud) | – (Cloud) | high | 34:21 min | 16,08 Mio. (98 %) | – | 224,1 Tsd. (120,7 Tsd.) | 143 | 10,60 $ | 98 % |
+| **Claude Sonnet 5.5** | Claude Code · Anthropic API (Cloud) | – (Cloud) | high | 36:07 min | 28,49 Mio. (99 %) | – | 281,4 Tsd. (165,6 Tsd.) | 188 | 7,23 $ | 99,5 % |
+| **Claude Haiku 5.5** | Claude Code · Anthropic API (Cloud) | – (Cloud) | high | 48:06 min | 392,0 Tsd. (59 %) | – | 640,0 Tsd. (640,0 Tsd.) | 226 | 0,35 $ | gescheitert – 5 × 128K Denk-Token, kein Code, gestoppt |
+
+**Kurz:** Qwen4 lokal war am schnellsten fertig (13:43 min) und kostet nichts außer Strom, schreibt mit bis zu 384 Token/s, erfüllt den Prompt aber mit 88 % am schwächsten der fertigen Läufe. Sonnet 5.5 und Opus 5.5 liefern fast vollständige Umsetzungen (99,5 % bzw. 98 %), hätten über die API aber 7,23 $ bzw. 10,60 $ gekostet. Haiku 5.5 ist in einer Denk-Schleife hängen geblieben und hat kein Ergebnis geliefert.
+
+## Qualität im Detail
+
+| Modell | Prompt erfüllt | Browser-Test | Größte Mängel | Ungewolltes (nicht verlangt) |
+|---|---|---|---|---|
+| **Claude Sonnet 5.5** | **99,5 %** | läuft, 8/8 Selbstprüfungen PASS | Selbsttest setzt die Kolonie nach 1,2 s automatisch zurück; Honigdeckel, Larve und Ei farblich sehr ähnlich | **Königin als eigene Rolle**, zusätzliche Honigverbraucher (Grundumsatz, Heizen, Wabenbau), Abwanderung beim Senken des Sliders, zwei zusätzliche Selbsttests – alles korrekt verbucht |
+| **Claude Opus 5.5** | **98 %** | läuft, 6/6 PASS, prüft laufend weiter | Koloniegröße-Slider ist nur Obergrenze (Start mit 65 %); Honig und frischer Nektar farblich fast gleich | Königin als eigenes (unsterbliches) Objekt, Abwanderung „Ableger“, Wachs- und Heizkosten, zweite Probe-Simulation im Hintergrund, ~110 KB eingebettete Schriften |
+| **Qwen4-35B-A3B** (lokal) | **88 %** | läuft, 6/6 PASS – Zeichenfläche blieb in unserem Test nach dem Laden leer, erst nach Fenstergröße-Änderung sichtbar (im zweiten Test nicht reproduziert) | **Larven können nie verhungern** (Code wirkungslos); Sammlerin liefert Ladung an der Blüte ab statt am Eingang; Stress-Test ohne Report bei Kollaps | Selbsttest setzt Kolonie nach 1,3 s zurück, 60-Tage-Saisonzyklus, temperaturabhängige Brutdauer (verschiebt die vorgegebenen 30/60/120 Ticks), Räuberangriffe, ~140 KB eingebettete Schriften |
+| **Claude Haiku 5.5** | **gescheitert** | – | fünf Aufrufe hintereinander je 128.000 Token nur Denken, jedes Mal am Ausgabe-Limit abgebrochen, keine Zeile Code; nach 48 min gestoppt | – |
+
+Alle drei fertigen Apps halten die zentrale Anforderung ein: Honig entsteht nur über Nektar → Fächeln → unter 20 % Wasser, mit genau einem Codepfad und einem Verstoßzähler. Alle drei haben eine echte Ressourcenbilanz, die aus Zellen und Bienenladungen nachgezählt wird. Die Unterschiede liegen in Details der Systemlogik (Qwen) und in Zusatzfunktionen, die keiner verlangt hat – Sonnet und Opus bauen beide eine Königin ein, alle drei zusätzliche Verbraucher.
+
+Einzelbewertungen mit Zeilenbelegen: [`bewertung/claude-sonnet-5-5.md`](bewertung/claude-sonnet-5-5.md), [`bewertung/claude-opus-5-5.md`](bewertung/claude-opus-5-5.md), [`bewertung/qwen4-35b-a3b.md`](bewertung/qwen4-35b-a3b.md).
+
+## Messmethode
+
+- **Dauer:** erster Prompt bis letzte Antwort des Modells (Wanduhr), inklusive aller Tool-Aufrufe des Agenten.
+- **Lesen:** alle Prompt-Token über alle Modell-Aufrufe, inklusive Cache-Treffern. Agenten schicken bei jedem Schritt den ganzen Verlauf erneut, deshalb die hohen Summen und Cache-Anteile.
+- **Schreiben:** alle Ausgabe-Token inklusive Denk-Token (Thinking).
+- **max. Token/s (lokal):** gemessen mit der pi-Erweiterung `pi-bench` pro Anfrage: Lesen = neue Prompt-Token ÷ Zeit bis zum ersten Token (nur Anfragen ab 512 neuen Token), Schreiben = Ausgabe-Token ÷ Zeit vom ersten bis letzten Token. Gegen die Werte des Basalt-Servers abgeglichen (Abweichung 3–8 %).
+- **max. Token/s (Cloud):** Die Anthropic-API liefert keine getrennten Zeiten. Schreiben = Ausgabe-Token ÷ Gesamtdauer eines Aufrufs aus dem Claude-Code-Protokoll, also inklusive Netz und Wartezeit bis zum ersten Token – der echte Wert liegt höher. Lesen ist nicht messbar.
+- **Kosten via API:** Anthropic-Listenpreise pro 1 Mio. Token: Opus 5.5 4 $ / 20 $, Sonnet 5.5 2 $ / 10 $, Haiku 5.5 0,10 $ / 0,50 $ (Prompts über 100K: 0,50 $ / 2,50 $); Cache-Lesen Opus 0,20 $, Sonnet 0,10 $, Haiku 0,1 × Input; Cache-Schreiben 1,25 × (5 min) bzw. 2 × (1 h) Input. Denk-Token zählen als Ausgabe. Claude Code lief tatsächlich über ein Abo, die Kosten sind also hypothetisch.
+- **Lokal:** Qwen4-35B-A3B NVFP4 mit Multilingual-Fix, Basalt 0.7.3, DFlash-2-Drafter, KV int8, 256K Kontext, RTX 5080 16 GB + Ryzen 7 9800X3D; Experten teils im RAM.
+- **Qualität:** Prüfliste mit 45 Punkten aus dem Prompt ([`bewertung/pruefliste.md`](bewertung/pruefliste.md)), gewichtet nach den Ausbaustufen des Prompts, Code-Durchsicht mit Zeilenbelegen; dazu ein Browser-Test ([`bewertung/laufzeittest.md`](bewertung/laufzeittest.md)).
+
+## Dateien
+
+| Pfad | Inhalt |
+|---|---|
+| `prompt.md` | der Original-Prompt, für alle Läufe identisch |
+| `ergebnisse/` | die erzeugten Apps, umbenannt nach Modell und Agent |
+| `bewertung/` | Prüfliste, Einzelbewertungen je Modell, Browser-Test |
+| `auswertung/` | Auswertungsskript, Laufliste, Rohmesswerte (`messwerte.csv`), Tabelle als Markdown |
+| `praesentation.html` | Tabelle im Präsentations-Design |
