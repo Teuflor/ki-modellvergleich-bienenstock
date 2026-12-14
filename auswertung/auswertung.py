@@ -11,15 +11,28 @@ import csv, json, sys
 from datetime import datetime
 from pathlib import Path
 
-# API-Listenpreise in $ pro 1 Mio. Token (Anthropic, Stand der Preisliste 2026-11-03)
-# Cache-Write 5 min = 1,25 x Input, 1 h = 2 x Input
+# API-Listenpreise in $ pro 1 Mio. Token
+# Anthropic (Stand 2026-11-03): Cache-Write 5 min = 1,25 x Input, 1 h = 2 x Input
+# Google Gemini API (aistudio.google.com/docs/pricing): implizites Caching (95 % Rabatt, kein Cache-Write-Aufschlag)
 PREISE = {
     "claude-opus-5-5":   {"in": 4.00, "cr": 0.20, "out": 20.00},
     "claude-sonnet-5-5": {"in": 2.00, "cr": 0.10, "out": 10.00},
     # Haiku 5.5: bis 100K Prompt-Token; darueber 0.50 / 2.50 (Cache-Read 0,1 x Input)
     "claude-haiku-5-5":  {"in": 0.10, "cr": 0.01, "out": 0.50,
                           "gross": {"ab": 100_000, "in": 0.50, "cr": 0.05, "out": 2.50}},
+    "gemini-4-hydrogen": {"in": 1.50, "cr": 0.075, "out": 7.50},
+    "gemini-4-neon":     {"in": 3.00, "cr": 0.15,  "out": 15.00},
 }
+
+def preis_fuer(modell):
+    if not modell:
+        return None
+    if modell in PREISE:
+        return PREISE[modell]
+    for k, v in PREISE.items():
+        if modell.startswith(k):
+            return v
+    return None
 
 def ts(s):
     return datetime.fromisoformat(s.replace("Z", "+00:00")).timestamp()
@@ -148,10 +161,21 @@ def antigravity_lauf(cfg):
     start = ts(zeilen[0]["created_at"]) if zeilen else None
     pr = [d for d in zeilen if d.get("type") == "PLANNER_RESPONSE"]
     ende = ts(pr[-1]["created_at"]) if pr else None
-    neu = sum(d.get("input_tokens", 0) for d in pr)
-    cache = sum(d.get("cache_read_tokens", 0) for d in pr)
-    out = sum(d.get("output_tokens", 0) for d in pr)
-    aufrufe = len(pr)
+    neu = cache = out = aufrufe = 0
+    kd = {"in": 0.0, "cw": 0.0, "cr": 0.0, "denk": 0.0, "text": 0.0}
+    def add_calls(call_list):
+        nonlocal neu, cache, out, aufrufe
+        for d in call_list:
+            i_tok = d.get("input_tokens", 0)
+            c_tok = d.get("cache_read_tokens", 0)
+            o_tok = d.get("output_tokens", 0)
+            neu += i_tok; cache += c_tok; out += o_tok; aufrufe += 1
+            p = preis_fuer(d.get("model"))
+            if p:
+                kd["in"] += i_tok * p["in"] / 1e6
+                kd["cr"] += c_tok * p["cr"] / 1e6
+                kd["text"] += o_tok * p["out"] / 1e6
+    add_calls(pr)
     raten = []
     for i, d in enumerate(zeilen):
         if d.get("type") == "PLANNER_RESPONSE" and d.get("output_tokens", 0) >= 300 and i + 1 < len(zeilen):
@@ -162,11 +186,7 @@ def antigravity_lauf(cfg):
         sp = Path(cfg["subagent_datei"]).expanduser()
         if sp.exists():
             sz = [json.loads(l) for l in open(sp) if l.strip()]
-            spr = [d for d in sz if d.get("type") == "PLANNER_RESPONSE"]
-            neu += sum(d.get("input_tokens", 0) for d in spr)
-            cache += sum(d.get("cache_read_tokens", 0) for d in spr)
-            out += sum(d.get("output_tokens", 0) for d in spr)
-            aufrufe += len(spr)
+            add_calls([d for d in sz if d.get("type") == "PLANNER_RESPONSE"])
     return {
         "aufrufe": aufrufe, "dauer_s": (ende - start) if start and ende else None,
         "modellzeit_s": None, "gelesen": neu + cache, "neu": neu, "cache": cache,
@@ -174,7 +194,8 @@ def antigravity_lauf(cfg):
         "prefill_max": None,
         "decode_max": max(raten) if raten else None,
         "decode_median": sorted(raten)[len(raten) // 2] if raten else None,
-        "kosten_usd": None,
+        "kosten_usd": sum(kd.values()), "kd": kd,
+        "tok_detail": {"in": neu, "cw": 0, "cr": cache, "denk": None, "text": out},
     }
 
 def mmss(s):
@@ -403,9 +424,11 @@ def kosten_md(rows):
         if r.get("kd"):
             k, td = r["kd"], r["tok_detail"]
             ges = sum(k.values()); summe += ges
+            denk_cell = f"{d(k['denk'])}<br><sub>{t(td['denk'])}</sub>" if td["denk"] is not None else "–<br><sub>in Ausgabe</sub>"
+            text_sub = t(td["text"]) if td["denk"] is not None else f"{t(td['text'])} ges."
             md.append(f"| **{r['modell']}** | {d(k['in'])}<br><sub>{t(td['in'])}</sub> | {d(k['cw'])}<br><sub>{t(td['cw'])}</sub> "
-                      f"| {d(k['cr'])}<br><sub>{t(td['cr'])}</sub> | {d(k['denk'])}<br><sub>{t(td['denk'])}</sub> "
-                      f"| {d(k['text'])}<br><sub>{t(td['text'])}</sub> | **{d(ges)}** | **{e(ges)}** |")
+                      f"| {d(k['cr'])}<br><sub>{t(td['cr'])}</sub> | {denk_cell} "
+                      f"| {d(k['text'])}<br><sub>{text_sub}</sub> | **{d(ges)}** | **{e(ges)}** |")
         elif r["engine"].lower().startswith("basalt"):
             h = (r["dauer_s"] or 0) / 3600
             kwh = h * LOKAL_KW
@@ -434,31 +457,33 @@ def html_kosten(rows, summe):
     def d(x): return f"{x:.2f} $".replace(".", ",")
     def e(x): return f"{x / USD_JE_EUR:.2f} €".replace(".", ",")
     maxk = max((sum(r["kd"].values()) for r in rows if r.get("kd")), default=1) or 1
-    farben = {"cw": "#c98a3a", "cr": "#e9c46a", "denk": "#7fb7c9", "text": "#f2a83b", "in": "#9a8670"}
+    farben = {"in": "#9a8670", "cw": "#c98a3a", "cr": "#e9c46a", "denk": "#7fb7c9", "text": "#f2a83b"}
     trs = []
     for r in rows:
         if r.get("kd"):
             k, td = r["kd"], r["tok_detail"]; ges = sum(k.values())
-            seg = "".join(f'<span style="width:{100 * k[x] / maxk:.2f}%;background:{farben[x]}"></span>' for x in ("cw", "cr", "denk", "text", "in"))
-            zellen = "".join(f'<td class="num"><b>{d(k[x])}</b><small>{tok(td[x])} Token</small></td>' for x in ("cw", "cr", "denk", "text"))
-            trs.append(f'<tr class="cloud"><td class="modell"><b>{H.escape(r["modell"])}</b><div class="stack">{seg}</div></td>{zellen}'
+            seg = "".join(f'<span style="width:{100 * k[x] / maxk:.2f}%;background:{farben[x]}"></span>' for x in ("in", "cw", "cr", "denk", "text"))
+            zellen = []
+            for x in ("in", "cw", "cr", "denk", "text"):
+                if x == "denk" and td["denk"] is None:
+                    zellen.append('<td class="num"><b>–</b><small>in Ausgabe</small></td>')
+                else:
+                    sub = f'{tok(td[x])} ges.' if (x == "text" and td["denk"] is None) else f'{tok(td[x])} Token'
+                    zellen.append(f'<td class="num"><b>{d(k[x])}</b><small>{sub}</small></td>')
+            trs.append(f'<tr class="cloud"><td class="modell"><b>{H.escape(r["modell"])}</b><div class="stack">{seg}</div></td>{"".join(zellen)}'
                        f'<td class="num kosten"><b>{d(ges)}</b><small>{e(ges)}</small></td></tr>')
         elif r["engine"].lower().startswith("basalt"):
             kwh = (r["dauer_s"] or 0) / 3600 * LOKAL_KW
             trs.append(f'<tr class="lokal"><td class="modell"><b>{H.escape(r["modell"])}</b><small>läuft lokal, keine API-Kosten</small></td>'
-                       f'<td colspan="4"><small>Strom geschätzt: {kwh:.2f} kWh ({LOKAL_KW * 1000:.0f} W × {mmss(r["dauer_s"])}) × {STROM_EUR_KWH:.2f} €/kWh</small></td>'.replace(".", ",")
+                       f'<td colspan="5"><small>Strom geschätzt: {kwh:.2f} kWh ({LOKAL_KW * 1000:.0f} W × {mmss(r["dauer_s"])}) × {STROM_EUR_KWH:.2f} €/kWh</small></td>'.replace(".", ",")
                        + f'<td class="num kosten"><b>0 $</b><small>≈ {kwh * STROM_EUR_KWH:.2f} € Strom</small></td></tr>'.replace("0.", "0,"))
-        else:
-            trs.append(f'<tr class="cloud"><td class="modell"><b>{H.escape(r["modell"])}</b><small>{H.escape(r["agent"])} · {H.escape(r["engine"])}</small></td>'
-                       f'<td colspan="4"><small>keine öffentliche API-Preisliste verfügbar</small></td>'
-                       f'<td class="num kosten"><b>–</b><small>nicht berechenbar</small></td></tr>')
-    trs.append(f'<tr class="summe"><td class="modell"><b>Alle Cloud-Läufe</b></td><td colspan="4"></td><td class="num kosten"><b>{d(summe)}</b><small>{e(summe)}</small></td></tr>')
-    leg = "".join(f'<span><i style="background:{farben[x]}"></i>{n}</span>' for x, n in (("cw", "Cache schreiben"), ("cr", "Cache lesen"), ("denk", "Ausgabe: Denken"), ("text", "Ausgabe: Text/Code")))
+    trs.append(f'<tr class="summe"><td class="modell"><b>Alle Cloud-Läufe</b></td><td colspan="5"></td><td class="num kosten"><b>{d(summe)}</b><small>{e(summe)}</small></td></tr>')
+    leg = "".join(f'<span><i style="background:{farben[x]}"></i>{n}</span>' for x, n in (("in", "Input neu"), ("cw", "Cache schreiben"), ("cr", "Cache lesen"), ("denk", "Ausgabe: Denken"), ("text", "Ausgabe: Text/Code (bzw. gesamt)")))
     return f"""
 <h2>Kosten · <span>umgerechnet auf API-Preise</span></h2>
-<table class="kost"><thead><tr><th>Modell</th><th>Cache schreiben</th><th>Cache lesen</th><th>Ausgabe: Denken</th><th>Ausgabe: Text/Code</th><th>Summe</th></tr></thead>
+<table class="kost"><thead><tr><th>Modell</th><th>Input neu</th><th>Cache schreiben</th><th>Cache lesen</th><th>Ausgabe: Denken</th><th>Ausgabe: Text/Code</th><th>Summe</th></tr></thead>
 <tbody>{''.join(trs)}</tbody></table>
-<div class="legende">{leg}<span>Anthropic-Listenpreise · 1 € = {str(USD_JE_EUR).replace('.', ',')} $ (EZB, {KURS_DATUM}) · neu gelesener Input unter 0,01 $ und in der Grafik enthalten · Claude Code lief über ein Abo, die Beträge sind hypothetisch</span></div>"""
+<div class="legende">{leg}<span>Anthropic- &amp; Google-AI-Studio-Listenpreise · 1 € = {str(USD_JE_EUR).replace('.', ',')} $ (EZB, {KURS_DATUM}) · Claude Code / Antigravity liefen über Abos, die Beträge sind hypothetisch</span></div>"""
 
 def main():
     laeufe = json.load(open(sys.argv[1]))
@@ -523,10 +548,7 @@ def main():
         if a in t and b in t:
             fertig = [r for r in rows if r.get("kd") and r["qualitaet"]]
             je = " · ".join(r['modell'] + ": " + f"{r['kosten_usd'] / float(r['qualitaet'].split()[0].replace(',', '.')):.3f} $".replace(".", ",") + " je Prozentpunkt Prompt-Erfüllung" for r in fertig)
-            text = (md_kosten + f"\n\nAlle Preise: Anthropic-API-Listenpreise (siehe Messmethode), umgerechnet mit dem EZB-Referenzkurs vom {KURS_DATUM} (1 € = {str(USD_JE_EUR).replace('.', ',')} $). "
-                    "Den größten Posten machen bei Opus und Sonnet **Cache-Lesen und Cache-Schreiben** aus: Der Agent schickt bei jedem Schritt den ganzen Verlauf, "
-                    "Cache-Treffer sind zwar 20-mal billiger als neuer Input, summieren sich aber auf 16 bzw. 28 Mio. Token. "
-                    "Haiku hat 0,35 $ ausschließlich für Denk-Token ausgegeben, ohne Ergebnis. "
+            text = (md_kosten + f"\n\nAlle Preise: Anthropic-API- und Google-AI-Studio-Listenpreise (`aistudio.google.com/docs/pricing`, siehe Messmethode), umgerechnet mit dem EZB-Referenzkurs vom {KURS_DATUM} (1 € = {str(USD_JE_EUR).replace('.', ',')} $). Den größten Posten machen bei Opus und Sonnet **Cache-Lesen und Cache-Schreiben** aus (16 bzw. 28 Mio. Token). Gemini 4 nutzt implizites Caching ohne Cache-Write-Aufschlag und kommt mit deutlich weniger Token aus. Haiku hat 0,35 $ ausschließlich für Denk-Token ausgegeben, ohne Ergebnis. "
                     f"Lokal mit Qwen4 entstehen keine API-Kosten; der Strom ist geschätzt ({LOKAL_KW * 1000:.0f} W Systemleistung, {str(STROM_EUR_KWH).replace('.', ',')} €/kWh).\n\n"
                     f"Preis-Leistung: {je}.")
             t = t.split(a)[0] + a + "\n" + text + "\n" + b + t.split(b)[1]

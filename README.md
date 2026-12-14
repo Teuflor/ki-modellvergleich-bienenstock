@@ -12,10 +12,10 @@ Präsentationsfassung der Tabelle: [`praesentation.html`](praesentation.html) (i
 | **Claude Opus 5.5** | Claude Code · Anthropic API (Cloud) | – (Cloud) | high | 34:21 min | 16,08 Mio. (98 %) | – | 224,1 Tsd. (120,7 Tsd.) | 143 | 10,60 $ | 2.223 | 96,5 % |
 | **Claude Sonnet 5.5** | Claude Code · Anthropic API (Cloud) | – (Cloud) | high | 36:07 min | 28,49 Mio. (99 %) | – | 281,4 Tsd. (165,6 Tsd.) | 188 | 7,23 $ | 1.963 | 96,5 % |
 | **Claude Haiku 5.5** | Claude Code · Anthropic API (Cloud) | – (Cloud) | high | 48:06 min | 392,0 Tsd. (59 %) | – | 640,0 Tsd. (640,0 Tsd.) | 226 | 0,35 $ | 0 | gescheitert – 5 × 128K Denk-Token, kein Code, gestoppt |
-| **Gemini 4 Hydrogen** | Antigravity · Google Cloud | – (Cloud) | high | 10:35 min | 3,99 Mio. (94 %) | – | 99,0 Tsd. (inkl. Denken) | 285 | – | 3.670 | 97,5 % |
-| **Gemini 4 Neon** | Antigravity · Google Cloud | – (Cloud) | high | 13:48 min | 2,95 Mio. (89 %) | – | 116,9 Tsd. (inkl. Denken) | 192 | – | 4.316 | 97,5 % |
+| **Gemini 4 Hydrogen** | Antigravity · Google Cloud | – (Cloud) | high | 10:35 min | 3,99 Mio. (94 %) | – | 99,0 Tsd. (inkl. Denken) | 285 | 1,39 $ | 3.670 | 97,5 % |
+| **Gemini 4 Neon** | Antigravity · Google Cloud | – (Cloud) | high | 13:48 min | 2,95 Mio. (89 %) | – | 116,9 Tsd. (inkl. Denken) | 192 | 2,70 $ | 4.316 | 97,5 % |
 
-**Kurz:** **Gemini 4 Hydrogen** war am schnellsten fertig (10:35 min) und liegt gemeinsam mit **Gemini 4 Neon** (13:48 min) bei **97,5 %** Prompt-Erfüllung (beide ohne unerwünschte Königin-Rolle und mit deutlich geringerem Token-Verbrauch als Claude Code). **Claude Sonnet 5.5** und **Claude Opus 5.5** folgen nach einheitlicher Kalibrierung knapp dahinter mit jeweils **96,5 %** (ursprüngliche Claude-Wertung: 99,5 % bzw. 98 %; 34–36 min, 7,23 $ bzw. 10,60 $ via API). **Qwen4 lokal** lief in 13:43 min ohne API-Kosten (≈ 0,04 € Strom) bei 384 Token/s, erreicht aber **88,5 %**. **Haiku 5.5** blieb in einer Denk-Schleife hängen.
+**Kurz:** **Gemini 4 Hydrogen** war am schnellsten fertig (10:35 min), kostet per API nur **1,39 $ (1,30 €)** und liegt gemeinsam mit **Gemini 4 Neon** (13:48 min, **2,70 $ / 2,51 €**) bei **97,5 %** Prompt-Erfüllung (beide ohne unerwünschte Königin-Rolle). **Claude Sonnet 5.5** und **Claude Opus 5.5** folgen nach einheitlicher Kalibrierung knapp dahinter mit jeweils **96,5 %** (ursprüngliche Claude-Wertung: 99,5 % bzw. 98 %; 34–36 min, 7,23 $ bzw. 10,60 $ via API). **Qwen4 lokal** lief in 13:43 min ohne API-Kosten (≈ 0,04 € Strom) bei 384 Token/s, erreicht aber **88,5 %**. **Haiku 5.5** blieb in einer Denk-Schleife hängen.
 
 ## Kostenzusammenfassung (umgerechnet auf API-Preise)
 
@@ -26,13 +26,13 @@ Präsentationsfassung der Tabelle: [`praesentation.html`](praesentation.html) (i
 | **Claude Opus 5.5** | 0,00 $<br><sub>0,1 Tsd.</sub> | 2,98 $<br><sub>372,3 Tsd.</sub> | 3,14 $<br><sub>15,71 Mio.</sub> | 2,41 $<br><sub>120,7 Tsd.</sub> | 2,07 $<br><sub>103,4 Tsd.</sub> | **10,60 $** | **9,86 €** |
 | **Claude Sonnet 5.5** | 0,00 $<br><sub>0,2 Tsd.</sub> | 1,61 $<br><sub>401,7 Tsd.</sub> | 2,81 $<br><sub>28,09 Mio.</sub> | 1,66 $<br><sub>165,6 Tsd.</sub> | 1,16 $<br><sub>115,8 Tsd.</sub> | **7,23 $** | **6,72 €** |
 | **Claude Haiku 5.5** | 0,00 $<br><sub>0,0 Tsd.</sub> | 0,03 $<br><sub>159,2 Tsd.</sub> | 0,00 $<br><sub>232,8 Tsd.</sub> | 0,32 $<br><sub>640,0 Tsd.</sub> | 0,00 $<br><sub>0,0 Tsd.</sub> | **0,35 $** | **0,33 €** |
-| **Gemini 4 Hydrogen** | – | – | – | – | – | – | keine API-Preisliste |
-| **Gemini 4 Neon** | – | – | – | – | – | – | keine API-Preisliste |
-| **Alle Cloud-Läufe** | | | | | | **18,19 $** | **16,91 €** |
+| **Gemini 4 Hydrogen** | 0,37 $<br><sub>247,2 Tsd.</sub> | 0,00 $<br><sub>0,0 Tsd.</sub> | 0,28 $<br><sub>3,74 Mio.</sub> | –<br><sub>in Ausgabe</sub> | 0,74 $<br><sub>99,0 Tsd. ges.</sub> | **1,39 $** | **1,30 €** |
+| **Gemini 4 Neon** | 0,73 $<br><sub>318,1 Tsd.</sub> | 0,00 $<br><sub>0,0 Tsd.</sub> | 0,37 $<br><sub>2,63 Mio.</sub> | –<br><sub>in Ausgabe</sub> | 1,61 $<br><sub>116,9 Tsd. ges.</sub> | **2,70 $** | **2,51 €** |
+| **Alle Cloud-Läufe** | | | | | | **22,29 $** | **20,72 €** |
 
-Alle Preise: Anthropic-API-Listenpreise (siehe Messmethode), umgerechnet mit dem EZB-Referenzkurs vom 14.12.2026 (1 € = 1,0754 $). Den größten Posten machen bei Opus und Sonnet **Cache-Lesen und Cache-Schreiben** aus: Der Agent schickt bei jedem Schritt den ganzen Verlauf, Cache-Treffer sind zwar 20-mal billiger als neuer Input, summieren sich aber auf 16 bzw. 28 Mio. Token. Haiku hat 0,35 $ ausschließlich für Denk-Token ausgegeben, ohne Ergebnis. Lokal mit Qwen4 entstehen keine API-Kosten; der Strom ist geschätzt (450 W Systemleistung, 0,35 €/kWh).
+Alle Preise: Anthropic-API- und Google-AI-Studio-Listenpreise (`aistudio.google.com/docs/pricing`, siehe Messmethode), umgerechnet mit dem EZB-Referenzkurs vom 14.12.2026 (1 € = 1,0754 $). Den größten Posten machen bei Opus und Sonnet **Cache-Lesen und Cache-Schreiben** aus (16 bzw. 28 Mio. Token). Gemini 4 nutzt implizites Caching ohne Cache-Write-Aufschlag und kommt mit deutlich weniger Token aus. Haiku hat 0,35 $ ausschließlich für Denk-Token ausgegeben, ohne Ergebnis. Lokal mit Qwen4 entstehen keine API-Kosten; der Strom ist geschätzt (450 W Systemleistung, 0,35 €/kWh).
 
-Preis-Leistung: Claude Opus 5.5: 0,110 $ je Prozentpunkt Prompt-Erfüllung · Claude Sonnet 5.5: 0,075 $ je Prozentpunkt Prompt-Erfüllung.
+Preis-Leistung: Claude Opus 5.5: 0,110 $ je Prozentpunkt Prompt-Erfüllung · Claude Sonnet 5.5: 0,075 $ je Prozentpunkt Prompt-Erfüllung · Gemini 4 Hydrogen: 0,014 $ je Prozentpunkt Prompt-Erfüllung · Gemini 4 Neon: 0,028 $ je Prozentpunkt Prompt-Erfüllung.
 <!-- KOSTEN END -->
 
 ## Qualität im Detail
@@ -127,7 +127,7 @@ Unabhängige Zweitprüfung zur Neutralität der Claude-Bewertung: [`bewertung/ne
 - **max. Token/s (lokal):** gemessen mit der pi-Erweiterung `pi-bench` pro Anfrage: Lesen = neue Prompt-Token ÷ Zeit bis zum ersten Token (nur Anfragen ab 512 neuen Token), Schreiben = Ausgabe-Token ÷ Zeit vom ersten bis letzten Token. Gegen die Werte des Basalt-Servers abgeglichen (Abweichung 3–8 %).
 - **max. Token/s (Cloud):** Die Anthropic-API liefert keine getrennten Zeiten. Schreiben = Ausgabe-Token ÷ Gesamtdauer eines Aufrufs aus dem Claude-Code-Protokoll, also inklusive Netz und Wartezeit bis zum ersten Token – der echte Wert liegt höher. Lesen ist nicht messbar.
 - **Kosten via API:** Anthropic-Listenpreise pro 1 Mio. Token: Opus 5.5 4 $ / 20 $, Sonnet 5.5 2 $ / 10 $, Haiku 5.5 0,10 $ / 0,50 $ (Prompts über 100K: 0,50 $ / 2,50 $); Cache-Lesen Opus 0,20 $, Sonnet 0,10 $, Haiku 0,1 × Input; Cache-Schreiben 1,25 × (5 min) bzw. 2 × (1 h) Input. Denk-Token zählen als Ausgabe. Claude Code lief tatsächlich über ein Abo, die Kosten sind also hypothetisch.
-- **Antigravity (Gemini 4 Hydrogen / Neon):** Ausgelesen aus den lokalen Session-Transkripten (`transcript.jsonl`) **inklusive** der jeweiligen Browser-Verifikations-Subagenten (für Vergleichbarkeit mit Claude Code, das den Browser direkt in der Haupt-Session aufrief). Antigravity weist `output_tokens` als Gesamtsumme inkl. Denken aus; für beide Preview-Modelle gibt es keine öffentliche API-Preisliste.
+- **Antigravity (Gemini 4 Hydrogen / Neon):** Ausgelesen aus den lokalen Session-Transkripten (`transcript.jsonl`) **inklusive** der jeweiligen Browser-Verifikations-Subagenten (für Vergleichbarkeit mit Claude Code, das den Browser direkt in der Haupt-Session aufrief). Google-AI-Studio-Listenpreise ([`aistudio.google.com/docs/pricing`](https://aistudio.google.com/docs/pricing)) pro 1 Mio. Token: Gemini 4 Hydrogen 1,50 $ Input / 0,075 $ Cache / 7,50 $ Output, Gemini 4 Neon 3,00 $ Input / 0,15 $ Cache / 15,00 $ Output (implizites Caching ohne Cache-Write-Aufschlag; `output_tokens` inkl. Denken; Browser-Subagenten liefen auf `gemini-4-hydrogen-tiered-high` und wurden zum Hydrogen-Tarif berechnet).
 - **Lokal:** Qwen4-35B-A3B NVFP4 mit Multilingual-Fix, Basalt 0.7.3, DFlash-2-Drafter, KV int8, 256K Kontext, RTX 5080 16 GB + Ryzen 7 9800X3D; Experten teils im RAM.
 - **Qualität:** Prüfliste mit 44 Punkten (max. 100 Punkte) aus dem Prompt ([`bewertung/pruefliste.md`](bewertung/pruefliste.md)), gewichtet nach den Ausbaustufen des Prompts, Code-Durchsicht mit Zeilenbelegen; dazu ein Browser-Test ([`bewertung/laufzeittest.md`](bewertung/laufzeittest.md)).
 
