@@ -54,7 +54,7 @@
   "agent": "Claude Code",
   "engine": "Anthropic API (Cloud)",
   "gpu": "– (Cloud)",
-  "kontext": "1M (CC: 400K)",
+  "kontext": "1M",
   "denken": "high",
   "datei_ergebnis": "",
   "qualitaet": "",
