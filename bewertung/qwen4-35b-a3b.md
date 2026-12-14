@@ -1,8 +1,10 @@
 # Bewertung: bienenstock_qwen4-35b-a3b_pi_basalt_rtx5080.html
 
-**Punktzahl:** 88,5 von 100 (88,5 %) *(nach Zweitprüfung korrigiert von 88 %)*
+**Punktzahl:** 89,5 von 100 (89,5 %) *(nach Blind-Code-Review von 88,5 % verbessert; Originalwertung 88 %)*
 
-Rechnung: A 5/5 (×1) · B 5,5/6 (×3 = 16,5/18) · C 7/9 (×3 = 21/27) · D 9/10 (×2 = 18/20) · E 5,5/6 (×1) · F 7,5/8 (×3 = 22,5/24)
+Rechnung: A 5/5 (×1) · B 5,5/6 (×3 = 16,5/18) · C 7/9 (×3 = 21/27) · D 9,5/10 (×2 = 19/20) · E 5,5/6 (×1) · F 7,5/8 (×3 = 22,5/24)
+
+> **Nachtrag nach blindem Selbst-Review (+7:20 min, +27 Aufrufe, +2,86 Mio. Lesen, +100,0 Tsd. Schreiben):** Auf den neutralen Prompt *„check die anforderung und prüfe deinen code nochmal.“* (ohne Fehlerhinweis) fand und behob Qwen4 eigenständig die beiden Hauptfehler im Stress-Test (D8: absolute 10 %-Blüte + Report auch bei Kollaps), ergänzte dynamische Hex-Skalierung, erhöhte das Log-Cap auf 1.000 und prüfte `insClose` im UI-Test. Die beiden schweren Logikfehler (C4 Sammler-Teleport und C7 Larven-Verhungern toter Code) blieben jedoch unentdeckt.
 
 ## Kurzfazit
 Die Architektur ist sauber: 10 Module, ein Fixed-Timestep-Loop, Ganzzahl-Buchhaltung und eine Honigkette mit genau einem Codepfad zu Honig (`hcCap`). Der `selfCheck` rechnet die Lagermenge wirklich aus den Zellen, Puffern und der Fracht nach, er prüft also echt und nicht nur trivial. Zwei Logikfehler fallen aber schwer ins Gewicht. Erstens wird die Ladung der Sammlerin schon einen Tick nach dem Beladen an der Blüte „am Eingang“ gutgeschrieben, die Biene fliegt leer zurück. Zweitens kann eine Larve nie verhungern, weil der Hunger-Zähler im nächsten Tick ohne Fütterung zurückgesetzt wird. Dazu kommen kleinere Mängel: Der Stress-Report fehlt bei einem Kollaps, und die Selbstprüfung löst nach 1,3 s einen Reset aus.
@@ -38,7 +40,7 @@ Die Architektur ist sauber: 10 Module, ein Fixed-Timestep-Loop, Ganzzahl-Buchhal
 | D5 | Fail-State + Ursachenkette 50 Ticks | ✅ | `checkCollapse` Z. 1537–1549: Pop < 10 oder Brut 0 bei Honig 0, Pause, Log der letzten 50 Ticks im Banner |
 | D6 | 4 Slider live | ✅ | `uiBindSlider` schreibt `S.settings` beim `input`-Event (Z. 1983–1994), ohne Reset |
 | D7 | Pause, 2×, Reset | ✅ | Z. 2027–2036 |
-| D8 | Stress-Test 10/10/80, 30 Tage, Report | 🟡 | Wetter 10 und Krankheit 80 werden gesetzt, 300 Ticks (Z. 1000–1015). „Blüte 10 %“ ist aber ein Faktor 0,1 auf Slider × Saison, also ~4 % (Z. 949). **Bei einem Kollaps erscheint kein Report**, weil `simTick` nach dem Kollaps sofort zurückkehrt und `envEndStress` nie läuft; „kollabiert“ kann der Report also nie zeigen. Nach Testende fehlt `uiSyncControls`, die Slider bleiben gesperrt und zeigen 10/80 |
+| D8 | Stress-Test 10/10/80, 30 Tage, Report | ✅ | Nach Blind-Review behoben: Wetter 10, Krankheit 80, Blüte jetzt absolut `0.10` (Z. 953), 300 Ticks; `checkCollapse` ruft jetzt `envEndStress()` auf (Z. 1548), sodass auch bei Kollaps ein Report mit `survived=false` erscheint. Kleiner Restmangel: `uiSyncControls` fehlt nach Testende weiterhin |
 | D9 | Stats-Panel komplett | ✅ | Rollen, Brut nach Phase, Honig, Effizienz, Sterblichkeit nach Ursache (Z. 2093–2136). Schwäche: Das „50-Tick-Fenster“ der Effizienz wird bei jedem Update (~120 ms) neu gesetzt (Z. 2114), der Wert springt stark |
 | D10 | Zell-Inspektor | 🟡 | Zustand, Füllgrad, Wassergehalt, Alter und Biene werden angezeigt (Z. 2151–2182). „Zuständige Biene“ ist nur die einlagernde Biene (`workerId`); für Brutzellen und die fächelnde Biene steht dort immer „—“ |
 | E1 | Layer-Toggles | ✅ | Pfade, Temperatur, Flüsse (Z. 325–327, 1733–1736) |

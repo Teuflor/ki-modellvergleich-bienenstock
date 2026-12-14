@@ -9,8 +9,9 @@
   "gpu": "RTX 5080 16 GB",
   "denken": "high",
   "datei_ergebnis": "bienenstock_qwen4-35b-a3b_pi_basalt_rtx5080.html",
-  "qualitaet": "88,5 %",
-  "bewertung": "qwen4-35b-a3b.md"
+  "qualitaet": "89,5 %",
+  "bewertung": "qwen4-35b-a3b.md",
+  "review_ab_zeile": 160
  },
  {
   "name": "opus",

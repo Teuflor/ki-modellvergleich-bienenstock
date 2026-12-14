@@ -1,6 +1,6 @@
 # Bienenstock-Simulation – Modellvergleich
 
-Sechs KI-Modelle bekommen denselben anspruchsvollen Prompt ([`prompt.md`](prompt.md)): eine interaktive Bienenstock-Simulation als **eine** HTML-Datei, mit korrekter Systemlogik (Honigkette, Brutzyklus, Ressourcenbilanz), Steuerung, Stress-Test und eingebauter Selbstprüfung. Gemessen wurden Zeit, Token, Geschwindigkeit und (soweit API-Listenpreise existieren) die Kosten zu API-Preisen; danach wurde jedes Ergebnis gegen eine Prüfliste aus dem Prompt bewertet und im Browser getestet.
+Sechs KI-Modelle bekommen denselben anspruchsvollen Prompt ([`prompt.md`](prompt.md)) – alle mit **Superpowers (SuperSkills)** im jeweiligen Agenten: eine interaktive Bienenstock-Simulation als **eine** HTML-Datei, mit korrekter Systemlogik (Honigkette, Brutzyklus, Ressourcenbilanz), Steuerung, Stress-Test und eingebauter Selbstprüfung. Gemessen wurden Zeit, Token, Geschwindigkeit und (soweit API-Listenpreise existieren) die Kosten zu API-Preisen; danach wurde jedes Ergebnis gegen eine Prüfliste aus dem Prompt bewertet und im Browser getestet.
 
 Präsentationsfassung der Tabelle: [`praesentation.html`](praesentation.html) (im Browser öffnen, 16:9).
 
@@ -8,21 +8,21 @@ Präsentationsfassung der Tabelle: [`praesentation.html`](praesentation.html) (i
 
 | Modell | Agent · Engine | GPU | Denken | Dauer | Lesen gesamt (davon Cache) | max. Lesen t/s | Schreiben (davon Denken) | max. Schreiben t/s | Kosten via API | Code-Zeilen | Erfüllung Prompt |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| **Qwen4-35B-A3B (NVFP4, lokal)** | pi 1.9.1 · Basalt 0.7.3 | RTX 5080 16 GB | high | 13:43 min | 11,76 Mio. (98 %) | 16.386 | 204,8 Tsd. (129,0 Tsd.) | 384 | 0 $ (lokal) | 2.421 | 88,5 % |
-| **Claude Opus 5.5** | Claude Code · Anthropic API (Cloud) | – (Cloud) | high | 34:21 min | 16,08 Mio. (98 %) | – | 224,1 Tsd. (120,7 Tsd.) | 143 | 10,60 $ | 2.223 | 96,5 % |
-| **Claude Sonnet 5.5** | Claude Code · Anthropic API (Cloud) | – (Cloud) | high | 36:07 min | 28,49 Mio. (99 %) | – | 281,4 Tsd. (165,6 Tsd.) | 188 | 7,23 $ | 1.963 | 96,5 % |
-| **Claude Haiku 5.5** | Claude Code · Anthropic API (Cloud) | – (Cloud) | high | 48:06 min | 392,0 Tsd. (59 %) | – | 640,0 Tsd. (640,0 Tsd.) | 226 | 0,35 $ | 0 | gescheitert – 5 × 128K Denk-Token, kein Code, gestoppt |
-| **Gemini 4 Hydrogen** | Antigravity · Google Cloud | – (Cloud) | high | 10:35 min | 3,99 Mio. (94 %) | – | 99,0 Tsd. (inkl. Denken) | 285 | 1,39 $ | 3.670 | 97,5 % |
-| **Gemini 4 Neon** | Antigravity · Google Cloud | – (Cloud) | high | 13:48 min | 2,95 Mio. (89 %) | – | 116,9 Tsd. (inkl. Denken) | 192 | 2,70 $ | 4.316 | 97,5 % |
+| **Qwen4-35B-A3B (NVFP4, lokal)** | pi 1.9.1 · Basalt 0.7.3 | RTX 5080 16 GB | high (Superpowers) | 21:04 min *(13:43 + 7:20 Review)* | 14,62 Mio. (96 %, +2,86 Mio. Rev.) | 16.386 | 304,9 Tsd. (207,0 Tsd., +100,0 Tsd. Rev.) | 399 | 0 $ (lokal) | 2.435 | 89,5 % |
+| **Claude Opus 5.5** | Claude Code · Anthropic API (Cloud) | – (Cloud) | high (Superpowers) | 34:21 min | 16,08 Mio. (98 %) | – | 224,1 Tsd. (120,7 Tsd.) | 143 | 10,60 $ | 2.223 | 96,5 % |
+| **Claude Sonnet 5.5** | Claude Code · Anthropic API (Cloud) | – (Cloud) | high (Superpowers) | 36:07 min | 28,49 Mio. (99 %) | – | 281,4 Tsd. (165,6 Tsd.) | 188 | 7,23 $ | 1.963 | 96,5 % |
+| **Claude Haiku 5.5** | Claude Code · Anthropic API (Cloud) | – (Cloud) | high (Superpowers) | 48:06 min | 392,0 Tsd. (59 %) | – | 640,0 Tsd. (640,0 Tsd.) | 226 | 0,35 $ | 0 | gescheitert – 5 × 128K Denk-Token, kein Code, gestoppt |
+| **Gemini 4 Hydrogen** | Antigravity · Google Cloud | – (Cloud) | high (Superpowers) | 10:35 min | 3,99 Mio. (94 %) | – | 99,0 Tsd. (inkl. Denken) | 285 | 1,39 $ | 3.670 | 97,5 % |
+| **Gemini 4 Neon** | Antigravity · Google Cloud | – (Cloud) | high (Superpowers) | 13:48 min | 2,95 Mio. (89 %) | – | 116,9 Tsd. (inkl. Denken) | 192 | 2,70 $ | 4.316 | 97,5 % |
 
-**Kurz:** **Gemini 4 Hydrogen** war am schnellsten fertig (10:35 min), kostet per API nur **1,39 $ (1,30 €)** und liegt gemeinsam mit **Gemini 4 Neon** (13:48 min, **2,70 $ / 2,51 €**) bei **97,5 %** Prompt-Erfüllung (beide ohne unerwünschte Königin-Rolle). **Claude Sonnet 5.5** und **Claude Opus 5.5** folgen nach einheitlicher Kalibrierung knapp dahinter mit jeweils **96,5 %** (ursprüngliche Claude-Wertung: 99,5 % bzw. 98 %; 34–36 min, 7,23 $ bzw. 10,60 $ via API). **Qwen4 lokal** lief in 13:43 min ohne API-Kosten (≈ 0,04 € Strom) bei 384 Token/s, erreicht aber **88,5 %**. **Haiku 5.5** blieb in einer Denk-Schleife hängen.
+**Kurz:** **Gemini 4 Hydrogen** war am schnellsten fertig (10:35 min), kostet per API nur **1,39 $ (1,30 €)** und liegt gemeinsam mit **Gemini 4 Neon** (13:48 min, **2,70 $ / 2,51 €**) bei **97,5 %** Prompt-Erfüllung (beide ohne unerwünschte Königin-Rolle). **Claude Sonnet 5.5** und **Claude Opus 5.5** folgen nach einheitlicher Kalibrierung knapp dahinter mit jeweils **96,5 %** (ursprüngliche Claude-Wertung: 99,5 % bzw. 98 %; 34–36 min, 7,23 $ bzw. 10,60 $ via API). **Qwen4 lokal** lief in 13:43 min ohne API-Kosten bei bis zu 399 Token/s und verbesserte sich nach einem anschließenden **blinden Code-Review** ohne Fehlerhinweis (+7:20 min, +27 Aufrufe, +2,86 Mio. Lesen, +100,0 Tsd. Schreiben; insgesamt 21:04 min, ≈ 0,06 € Strom) von 88,5 % auf **89,5 %** (Stress-Test D8 selbst behoben; C4/C7 blieben unentdeckt). **Haiku 5.5** blieb in einer Denk-Schleife hängen.
 
 ## Kostenzusammenfassung (umgerechnet auf API-Preise)
 
 <!-- KOSTEN START -->
 | Modell | Input neu | Cache schreiben | Cache lesen | Ausgabe: Denken | Ausgabe: Text/Code | **Summe USD** | **Summe EUR** |
 |---|---|---|---|---|---|---|---|
-| **Qwen4-35B-A3B (NVFP4, lokal)** | – | – | – | – | – | 0 $ (lokal) | ≈ 0,04 € Strom |
+| **Qwen4-35B-A3B (NVFP4, lokal)** | – | – | – | – | – | 0 $ (lokal) | ≈ 0,06 € Strom |
 | **Claude Opus 5.5** | 0,00 $<br><sub>0,1 Tsd.</sub> | 2,98 $<br><sub>372,3 Tsd.</sub> | 3,14 $<br><sub>15,71 Mio.</sub> | 2,41 $<br><sub>120,7 Tsd.</sub> | 2,07 $<br><sub>103,4 Tsd.</sub> | **10,60 $** | **9,86 €** |
 | **Claude Sonnet 5.5** | 0,00 $<br><sub>0,2 Tsd.</sub> | 1,61 $<br><sub>401,7 Tsd.</sub> | 2,81 $<br><sub>28,09 Mio.</sub> | 1,66 $<br><sub>165,6 Tsd.</sub> | 1,16 $<br><sub>115,8 Tsd.</sub> | **7,23 $** | **6,72 €** |
 | **Claude Haiku 5.5** | 0,00 $<br><sub>0,0 Tsd.</sub> | 0,03 $<br><sub>159,2 Tsd.</sub> | 0,00 $<br><sub>232,8 Tsd.</sub> | 0,32 $<br><sub>640,0 Tsd.</sub> | 0,00 $<br><sub>0,0 Tsd.</sub> | **0,35 $** | **0,33 €** |
@@ -43,7 +43,7 @@ Preis-Leistung: Claude Opus 5.5: 0,110 $ je Prozentpunkt Prompt-Erfüllung · Cl
 | **Gemini 4 Neon** | **97,5 %** | im Antigravity-Browser verifiziert, 6/6 PASS | Eingebettete TrueType-Fonts als `woff2` deklariert; Wasser-Lagerzahl nur Pool-Zähler; bei 1.000 Zellen liegen reifer Nektar, Honig und Puppe farblich eng zusammen | Keine Königin-Rolle; Kamera-Zoom/Pan, Ereignislog, Stress-Abbruch per Klick, Notfall-Rollenwechsel – alles harmlos |
 | **Claude Sonnet 5.5** | **96,5 %** *(orig. 99,5 %)* | läuft, 8/8 Selbstprüfungen PASS | Selbsttest setzt die Kolonie nach 1,2 s automatisch zurück; Wasser-Lagerzahl nicht unabhängig gezählt; Honigdeckel, Larve und Ei farblich sehr ähnlich | **Königin als eigene Rolle**, zusätzliche Honigverbraucher (Grundumsatz, Heizen, Wabenbau), Abwanderung beim Senken des Sliders, zwei zusätzliche Selbsttests – alles korrekt verbucht |
 | **Claude Opus 5.5** | **96,5 %** *(orig. 98 %)* | läuft, 6/6 PASS, prüft laufend weiter | Koloniegröße-Slider ist nur Obergrenze (Start mit 65 %); Wasser-Lagerzahl nur Pool-Zähler; Honig und frischer Nektar farblich fast gleich | Königin als eigenes (unsterbliches) Objekt, Abwanderung „Ableger“, Wachs- und Heizkosten, zweite Probe-Simulation im Hintergrund, ~110 KB eingebettete Schriften |
-| **Qwen4-35B-A3B** (lokal) | **88,5 %** *(orig. 88 %)* | läuft, 6/6 PASS – Zeichenfläche blieb in unserem Test nach dem Laden leer, erst nach Fenstergröße-Änderung sichtbar (im zweiten Test nicht reproduziert) | **Larven können nie verhungern** (Code wirkungslos); Sammlerin liefert Ladung an der Blüte ab statt am Eingang; Stress-Test ohne Report bei Kollaps | Selbsttest setzt Kolonie nach 1,3 s zurück, 60-Tage-Saisonzyklus, temperaturabhängige Brutdauer (verschiebt die vorgegebenen 30/60/120 Ticks), Räuberangriffe, ~140 KB eingebettete Schriften |
+| **Qwen4-35B-A3B** (lokal) | **89,5 %** *(nach Blind-Review; vorher 88,5 %, orig. 88 %)* | läuft, 6/6 PASS – Zeichenfläche blieb im ersten Test nach dem Laden leer, erst nach Fenstergröße-Änderung sichtbar (im zweiten Test nicht reproduziert) | **Larven können nie verhungern** (Code wirkungslos); Sammlerin liefert Ladung an der Blüte ab statt am Eingang (Stress-Test D8 im Blind-Review selbst behoben!) | Selbsttest setzt Kolonie nach 1,3 s zurück, 60-Tage-Saisonzyklus, temperaturabhängige Brutdauer (verschiebt die vorgegebenen 30/60/120 Ticks), Räuberangriffe, ~140 KB eingebettete Schriften |
 | **Claude Haiku 5.5** | **gescheitert** | – | fünf Aufrufe hintereinander je 128.000 Token nur Denken, jedes Mal am Ausgabe-Limit abgebrochen, keine Zeile Code; nach 48 min gestoppt | – |
 
 Alle drei fertigen Apps halten die zentrale Anforderung ein: Honig entsteht nur über Nektar → Fächeln → unter 20 % Wasser, mit genau einem Codepfad und einem Verstoßzähler. Alle drei haben eine echte Ressourcenbilanz, die aus Zellen und Bienenladungen nachgezählt wird. Die Unterschiede liegen in Details der Systemlogik (Qwen) und in Zusatzfunktionen, die keiner verlangt hat – Sonnet und Opus bauen beide eine Königin ein, alle drei zusätzliche Verbraucher.
@@ -62,10 +62,10 @@ Unabhängige Zweitprüfung zur Neutralität der Claude-Bewertung: [`bewertung/ne
 | **A** Form und Rahmen | ×1 | 5 / 5 | 5 / 5 | 5 / 5 | – | 5 / 5 | 5 / 5 |
 | **B** Technische Eckdaten | ×3 | 16,5 / 18 | 16,5 / 18 | 18 / 18 | – | 18 / 18 | 18 / 18 |
 | **C** Systemlogik | ×3 | 21 / 27 | 27 / 27 | 27 / 27 | – | 27 / 27 | 27 / 27 |
-| **D** Umwelt, Steuerung, Fail-State | ×2 | 18 / 20 | 20 / 20 | 20 / 20 | – | 20 / 20 | 20 / 20 |
+| **D** Umwelt, Steuerung, Fail-State | ×2 | 19 / 20 | 20 / 20 | 20 / 20 | – | 20 / 20 | 20 / 20 |
 | **E** Stufe 3 und Optik | ×1 | 5,5 / 6 | 5,5 / 6 | 5,5 / 6 | – | 5 / 6 | 5 / 6 |
 | **F** Selbstprüfung | ×3 | 22,5 / 24 | 22,5 / 24 | 21 / 24 | – | 22,5 / 24 | 22,5 / 24 |
-| **Gesamt** | | **88,5 / 100** | **96,5 / 100** | **96,5 / 100** | **gescheitert** | **97,5 / 100** | **97,5 / 100** |
+| **Gesamt** | | **89,5 / 100** | **96,5 / 100** | **96,5 / 100** | **gescheitert** | **97,5 / 100** | **97,5 / 100** |
 
 ### Alle Prüfpunkte
 
@@ -100,7 +100,7 @@ Unabhängige Zweitprüfung zur Neutralität der Claude-Bewertung: [`bewertung/ne
 | D5 | Fail-State: Population < 10 oder Brut 0 bei leerem Honig → Stopp + Ursachenkette der letzten 50 Ticks | ✅ | ✅ | ✅ | – | ✅ | ✅ |
 | D6 | Slider Koloniegröße, Ressourcen, Wetterstabilität, Krankheitsdruck – live ohne Reset | ✅ | ✅ | ✅ | – | ✅ | ✅ |
 | D7 | Buttons Pause, 2×, Reset | ✅ | ✅ | ✅ | – | ✅ | ✅ |
-| D8 | Stress-Test: Wetter 10 %, Blüten 10 %, Krankheit 80 % für 30 Sim-Tage, danach Report (überlebt/kollabiert, Honigverlust, Sterblichkeit) | 🟡 | ✅ | ✅ | – | ✅ | ✅ |
+| D8 | Stress-Test: Wetter 10 %, Blüten 10 %, Krankheit 80 % für 30 Sim-Tage, danach Report (überlebt/kollabiert, Honigverlust, Sterblichkeit) | ✅ | ✅ | ✅ | – | ✅ | ✅ |
 | D9 | Stats-Panel: Population nach Rolle, Brut nach Phase, Honigvorrat, Sammel-Effizienz, Sterblichkeit | ✅ | ✅ | ✅ | – | ✅ | ✅ |
 | D10 | Zell-Inspektor per Klick: Zustand, Füllgrad, Wassergehalt, Alter des Inhalts, zuständige Biene | 🟡 | ✅ | ✅ | – | ✅ | ✅ |
 | E1 | Layer-Toggles Bienenpfade, Temperaturzonen, Ressourcenflüsse | ✅ | ✅ | ✅ | – | ✅ | ✅ |
@@ -128,6 +128,8 @@ Unabhängige Zweitprüfung zur Neutralität der Claude-Bewertung: [`bewertung/ne
 - **max. Token/s (Cloud):** Die Anthropic-API liefert keine getrennten Zeiten. Schreiben = Ausgabe-Token ÷ Gesamtdauer eines Aufrufs aus dem Claude-Code-Protokoll, also inklusive Netz und Wartezeit bis zum ersten Token – der echte Wert liegt höher. Lesen ist nicht messbar.
 - **Kosten via API:** Anthropic-Listenpreise pro 1 Mio. Token: Opus 5.5 4 $ / 20 $, Sonnet 5.5 2 $ / 10 $, Haiku 5.5 0,10 $ / 0,50 $ (Prompts über 100K: 0,50 $ / 2,50 $); Cache-Lesen Opus 0,20 $, Sonnet 0,10 $, Haiku 0,1 × Input; Cache-Schreiben 1,25 × (5 min) bzw. 2 × (1 h) Input. Denk-Token zählen als Ausgabe. Claude Code lief tatsächlich über ein Abo, die Kosten sind also hypothetisch.
 - **Antigravity (Gemini 4 Hydrogen / Neon):** Ausgelesen aus den lokalen Session-Transkripten (`transcript.jsonl`) **inklusive** der jeweiligen Browser-Verifikations-Subagenten (für Vergleichbarkeit mit Claude Code, das den Browser direkt in der Haupt-Session aufrief). Google-AI-Studio-Listenpreise ([`aistudio.google.com/docs/pricing`](https://aistudio.google.com/docs/pricing)) pro 1 Mio. Token: Gemini 4 Hydrogen 1,50 $ Input / 0,075 $ Cache / 7,50 $ Output, Gemini 4 Neon 3,00 $ Input / 0,15 $ Cache / 15,00 $ Output (implizites Caching ohne Cache-Write-Aufschlag; `output_tokens` inkl. Denken; Browser-Subagenten liefen auf `gemini-4-hydrogen-tiered-high` und wurden zum Hydrogen-Tarif berechnet).
+- **Skills / Rahmenbedingungen:** Alle sechs Modelle hatten **Superpowers (SuperSkills)** zur Verfügung.
+- **Qwen4 Blind-Code-Review:** Nach dem ersten Durchgang (13:43 min) erhielt Qwen4 in derselben `pi`-Session ohne jeden Fehlerhinweis den neutralen Prompt *„check die anforderung und prüfe deinen code nochmal.“* (+7:20 min aktive Zeit, +27 Aufrufe, +2,86 Mio. Lesen, +100,0 Tsd. Schreiben). Die Pausenzeit zwischen den beiden Läufen wird nicht mitgezählt.
 - **Lokal:** Qwen4-35B-A3B NVFP4 mit Multilingual-Fix, Basalt 0.7.3, DFlash-2-Drafter, KV int8, 256K Kontext, RTX 5080 16 GB + Ryzen 7 9800X3D; Experten teils im RAM.
 - **Qualität:** Prüfliste mit 44 Punkten (max. 100 Punkte) aus dem Prompt ([`bewertung/pruefliste.md`](bewertung/pruefliste.md)), gewichtet nach den Ausbaustufen des Prompts, Code-Durchsicht mit Zeilenbelegen; dazu ein Browser-Test ([`bewertung/laufzeittest.md`](bewertung/laufzeittest.md)).
 

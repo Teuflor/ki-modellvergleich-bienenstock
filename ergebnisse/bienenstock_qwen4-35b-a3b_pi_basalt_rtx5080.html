@@ -455,7 +455,7 @@ tr.failrow td.name{color:#f2b09a}
 const CONFIG = {
   TICK_MS: 100,               // 10 Logic-Ticks/s
   TICKS_PER_DAY: 10,          // 1 Tick = 0,1 Simulationstag
-  HEX_SIZE: 8,                //_px, Radius eines Hexagon (pointy-top)
+  HEX_SIZE: 8,                //_px, Minimal-Radius eines Hexagons (pointy-top); Obergrenze + Dynamik in hexLayout
   MAX_CELLS: 1200,
   START_CELLS: 80,
   MAX_RING: 20,               // Ringe 0..20 -> 1261 Kandidaten, gedeckelt auf 1200
@@ -588,7 +588,9 @@ function hexGenerate() {
 // Honigspeicher) in Welt-Koordinaten. Wird bei Resize und bei jeder Freischaltung
 // aufgerufen, damit der Eingang an der Wachstumsfront bleibt.
 function hexLayout(w, h) {
-  const size = CONFIG.HEX_SIZE;
+  // Dynamische Größe: Ring 20 (1.200 Zellen) bleibt viewport-sicher (cy-Versatz
+  // 0.55h berücksichtigt), wächst auf großen Bildschirmen mit; HEX_SIZE = Untergrenze.
+  const size = clamp(Math.min(w / 74, h * 0.44 / 31), CONFIG.HEX_SIZE, 16);
   const cx = w * 0.5, cy = h * 0.55;
   S.view = { w, h, cx, cy, size };
   for (const cell of S.cells) {
@@ -946,8 +948,9 @@ function envTick() {
   }
   // Blüte: Saison (60-Tage-Periode) x Ressourcen-Slider x Stress-Override
   const season = clamp(0.55 + 0.45 * Math.sin(2 * Math.PI * (e.seasonDay - 8) / 60), 0.05, 1);
-  const bloomOverride = (e.stress && e.stress.bloomOverride != null) ? e.stress.bloomOverride : 1;
-  e.bloom = clamp((st.resources / 100) * season * bloomOverride, 0, 1);
+  // Stress-Test: Blütenverfügbarkeit nach Spezifikation ABSOLUT 10 %
+  // (kein Faktor auf den Slider-Wert — sonst wären es z. B. nur 3 %)
+  e.bloom = e.stress ? 0.10 : clamp((st.resources / 100) * season, 0, 1);
   // Brut-Temperatur: Ziel ~35 °C, gekoppelt an Population + Wetter
   const w = WEATHER[e.weather];
   const pop = S.bees.length;
@@ -1001,7 +1004,6 @@ function envStartStress() {
   if (S.env.stress || S.collapsed) return false;
   S.env.stress = {
     ticksLeft: 30 * CONFIG.TICKS_PER_DAY,
-    bloomOverride: 0.10,
     saved: { cap: S.settings.cap, resources: S.settings.resources, weather: S.settings.weather, disease: S.settings.disease },
     honeyStart: hcHoneyTotal(),
     deathsStart: S.stats.deadTotal,
@@ -1482,7 +1484,7 @@ function beeTickAll() {
 // [simCore] Ereignis-Log (rolling, 600 Einträge) + gedrosseltes Loggen
 function simLog(sev, msg) {
   S.events.push({ tick: S.tick, sev, msg });
-  if (S.events.length > 600) S.events.splice(0, S.events.length - 600);
+  if (S.events.length > 1000) S.events.splice(0, S.events.length - 1000);
   // DOM-Anzeige erfolgt erst in uiFlushLog (simCore bleibt dom-frei)
 }
 function simLogThrottle(key, sev, msg, cooldown) {
@@ -1542,6 +1544,8 @@ function checkCollapse() {
   if (!reason) return;
   S.collapsed = true;
   S.paused = true;
+  // Laufender Stress-Test: Report trotzdem erzeugen (survived=false) + Slider zurück
+  if (S.env.stress) envEndStress();
   const chain = S.events.filter(e => e.tick > S.tick - 50).slice(-40);
   S.collapseInfo = { reason, chain, day: S.tick / CONFIG.TICKS_PER_DAY };
   simLog('crit', `KOLLAPS: ${reason}`);
@@ -2342,6 +2346,14 @@ function selfCheckUIBindings() {
   if (!S.env.stress || S.settings.weather !== 10 || S.settings.disease !== 80) problems.push('Stress-Test setzt Wetter 10 / Krankheit 80 nicht');
   bt.click();
   if (S.env.stress || S.settings.weather !== w0 || S.settings.disease !== d0) problems.push('Stress-Test-Abbruch stellt Zustand nicht wieder her');
+  // Inspektor: öffnen + Schließen-Button messbar (jeder Button muss binden)
+  const card = document.getElementById('cardInspector');
+  S.selectedCell = 0;
+  uiShowInspector(S.cells[0]);
+  const insOpened = card && !card.hidden;
+  document.getElementById('insClose').click();
+  const insClosed = card && card.hidden && S.selectedCell === -1;
+  if (!insOpened || !insClosed) problems.push('Inspektor-Schließen-Button wirkt nicht');
   // Resetzuletzt (setzt die frische Kolonie beim Seitenload zurück — notiert)
   document.getElementById('btnReset').click();
   if (S.tick !== 0 || S.bees.length === 0) problems.push('Reset-Button wirkt nicht');
@@ -2386,7 +2398,9 @@ function uiRenderSelfCheck() {
   uiSet('scNote',
     `Phase 1 (Invarianten 1-4) läuft nach ${CONFIG.BURN_IN_TICKS} Burn-in-Ticks auf etabliertem Stock; ` +
     `Phase 2 (5-6) nach ${CONFIG.PHASE2_DELAY_MS} ms Real-Laufzeit.` +
-    (SC.resetTested ? ' Hinweis: Die UI-Prüfung hat einmalig Reset ausgelöst — der Stack startet frisch.' : ''));
+    (SC.resetTested ? ' Hinweis: Die UI-Prüfung hat einmalig Reset ausgelöst — der Stack startet frisch.' : '') +
+    ' Modell-Hinweis: Larvenfütterung ist als diskrete Ereignisse modelliert (Nektar alle 8, Pollen alle 12 Ticks) — ' +
+    'die Ganzzahl-Bilanz mit Toleranz 0 verbietet anteilige Mengen pro Tick. Unterversorgung tötet die Brut mit Log-Eintrag (kein stiller Stopp).');
 }
 
 /* ================================= Boot ==================================== */

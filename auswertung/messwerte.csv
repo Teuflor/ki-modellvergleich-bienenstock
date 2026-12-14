@@ -1,5 +1,5 @@
 name,modell,agent,engine,gpu,denken,aufrufe,dauer_s,modellzeit_s,gelesen,neu,cache,prefill_max,geschrieben,denk,decode_max,decode_median,kosten_usd,zeilen,bytes,qualitaet,status,datei_ergebnis
-qwen4-pi,"Qwen4-35B-A3B (NVFP4, lokal)",pi 1.9.1,Basalt 0.7.3,RTX 5080 16 GB,high,72,823.135,813.626,11764170,187513,11576657,16386.4,204840,129043,383.7,252.0,0.0,2421,253872,"88,5 %",,bienenstock_qwen4-35b-a3b_pi_basalt_rtx5080.html
+qwen4-pi,"Qwen4-35B-A3B (NVFP4, lokal)",pi 1.9.1,Basalt 0.7.3,RTX 5080 16 GB,high,99,1263.878,1222.838,14623958,512575,14111383,16386.4,304864,207033,399.3,257.3,0.0,2435,254990,"89,5 %",,bienenstock_qwen4-35b-a3b_pi_basalt_rtx5080.html
 opus,Claude Opus 5.5,Claude Code,Anthropic API (Cloud),– (Cloud),high,61,2060.695,1948.35,16084876,372439,15712437,,224121,120709,143.231,110.168,10.604,2223,240623,"96,5 %",,bienenstock_claude-opus-5-5_claude-code.html
 sonnet,Claude Sonnet 5.5,Claude Code,Anthropic API (Cloud),– (Cloud),high,88,2167.394,2091.286,28494113,401909,28092204,,281403,165603,188.396,124.964,7.231,1963,216096,"96,5 %",,bienenstock_claude-sonnet-5-5_claude-code.html
 haiku,Claude Haiku 5.5,Claude Code,Anthropic API (Cloud),– (Cloud),high,6,2885.853,3451.525,391980,159217,232763,,640000,640000,226.267,222.917,0.354,0,0,,"gescheitert – 5 × 128K Denk-Token, kein Code, gestoppt",

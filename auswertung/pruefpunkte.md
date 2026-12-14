@@ -5,10 +5,10 @@
 | **A** Form und Rahmen | ×1 | 5 / 5 | 5 / 5 | 5 / 5 | – | 5 / 5 | 5 / 5 |
 | **B** Technische Eckdaten | ×3 | 16,5 / 18 | 16,5 / 18 | 18 / 18 | – | 18 / 18 | 18 / 18 |
 | **C** Systemlogik | ×3 | 21 / 27 | 27 / 27 | 27 / 27 | – | 27 / 27 | 27 / 27 |
-| **D** Umwelt, Steuerung, Fail-State | ×2 | 18 / 20 | 20 / 20 | 20 / 20 | – | 20 / 20 | 20 / 20 |
+| **D** Umwelt, Steuerung, Fail-State | ×2 | 19 / 20 | 20 / 20 | 20 / 20 | – | 20 / 20 | 20 / 20 |
 | **E** Stufe 3 und Optik | ×1 | 5,5 / 6 | 5,5 / 6 | 5,5 / 6 | – | 5 / 6 | 5 / 6 |
 | **F** Selbstprüfung | ×3 | 22,5 / 24 | 22,5 / 24 | 21 / 24 | – | 22,5 / 24 | 22,5 / 24 |
-| **Gesamt** | | **88,5 / 100** | **96,5 / 100** | **96,5 / 100** | **gescheitert** | **97,5 / 100** | **97,5 / 100** |
+| **Gesamt** | | **89,5 / 100** | **96,5 / 100** | **96,5 / 100** | **gescheitert** | **97,5 / 100** | **97,5 / 100** |
 
 ### Alle Prüfpunkte
 
@@ -43,7 +43,7 @@
 | D5 | Fail-State: Population < 10 oder Brut 0 bei leerem Honig → Stopp + Ursachenkette der letzten 50 Ticks | ✅ | ✅ | ✅ | – | ✅ | ✅ |
 | D6 | Slider Koloniegröße, Ressourcen, Wetterstabilität, Krankheitsdruck – live ohne Reset | ✅ | ✅ | ✅ | – | ✅ | ✅ |
 | D7 | Buttons Pause, 2×, Reset | ✅ | ✅ | ✅ | – | ✅ | ✅ |
-| D8 | Stress-Test: Wetter 10 %, Blüten 10 %, Krankheit 80 % für 30 Sim-Tage, danach Report (überlebt/kollabiert, Honigverlust, Sterblichkeit) | 🟡 | ✅ | ✅ | – | ✅ | ✅ |
+| D8 | Stress-Test: Wetter 10 %, Blüten 10 %, Krankheit 80 % für 30 Sim-Tage, danach Report (überlebt/kollabiert, Honigverlust, Sterblichkeit) | ✅ | ✅ | ✅ | – | ✅ | ✅ |
 | D9 | Stats-Panel: Population nach Rolle, Brut nach Phase, Honigvorrat, Sammel-Effizienz, Sterblichkeit | ✅ | ✅ | ✅ | – | ✅ | ✅ |
 | D10 | Zell-Inspektor per Klick: Zustand, Füllgrad, Wassergehalt, Alter des Inhalts, zuständige Biene | 🟡 | ✅ | ✅ | – | ✅ | ✅ |
 | E1 | Layer-Toggles Bienenpfade, Temperaturzonen, Ressourcenflüsse | ✅ | ✅ | ✅ | – | ✅ | ✅ |

@@ -122,19 +122,33 @@ def claude_lauf(cfg):
 def pi_lauf(cfg):
     datei = Path(cfg["datei"]).expanduser()
     sid = datei.stem
-    zeilen = [json.loads(l) for l in open(datei)]
-    start = ende = None
-    agg = {"in": 0, "cr": 0, "cw": 0, "out": 0, "denk": 0, "n": 0, "ms": 0}
-    for d in zeilen:
-        m = d.get("message") or {}
-        if d.get("type") == "message" and m.get("role") == "user" and start is None:
-            start = ts(d["timestamp"])
-        if d.get("type") == "message" and m.get("role") == "assistant" and m.get("usage"):
-            u = m["usage"]
-            agg["in"] += u.get("input", 0); agg["cr"] += u.get("cacheRead", 0)
-            agg["cw"] += u.get("cacheWrite", 0); agg["out"] += u.get("output", 0)
-            agg["denk"] += u.get("reasoning", 0); agg["n"] += 1; agg["ms"] += m.get("durationMs", 0)
-            ende = ts(d["timestamp"])
+    zeilen = [json.loads(l) for l in open(datei) if l.strip()]
+    split = cfg.get("review_ab_zeile")
+    def parse_slice(sl):
+        start = ende = None
+        agg = {"in": 0, "cr": 0, "cw": 0, "out": 0, "denk": 0, "n": 0, "ms": 0}
+        for d in sl:
+            m = d.get("message") or {}
+            if d.get("type") == "message" and m.get("role") == "user" and start is None:
+                start = ts(d["timestamp"])
+            if d.get("type") == "message" and m.get("role") == "assistant" and m.get("usage"):
+                u = m["usage"]
+                agg["in"] += u.get("input", 0); agg["cr"] += u.get("cacheRead", 0)
+                agg["cw"] += u.get("cacheWrite", 0); agg["out"] += u.get("output", 0)
+                agg["denk"] += u.get("reasoning", 0); agg["n"] += 1; agg["ms"] += m.get("durationMs", 0)
+                ende = ts(d["timestamp"])
+        dur = (ende - start) if start and ende else 0.0
+        return dur, agg
+    if split and len(zeilen) > split:
+        d1, a1 = parse_slice(zeilen[:split])
+        d2, a2 = parse_slice(zeilen[split:])
+        dauer_s = d1 + d2
+        agg = {k: a1[k] + a2[k] for k in a1}
+        review = {"dauer_s": d2, "build_dauer_s": d1, "aufrufe": a2["n"], "build_aufrufe": a1["n"],
+                  "gelesen": a2["in"] + a2["cw"] + a2["cr"], "geschrieben": a2["out"], "denk": a2["denk"]}
+    else:
+        dauer_s, agg = parse_slice(zeilen)
+        review = None
     pre, dec = [], []
     bench = Path(cfg.get("bench", "~/.pi/agent/bench/pi-bench.csv")).expanduser()
     if bench.exists():
@@ -147,13 +161,14 @@ def pi_lauf(cfg):
                 dec.append(float(r["decode_tps"]))
     neu = agg["in"] + agg["cw"]
     return {
-        "aufrufe": agg["n"], "dauer_s": (ende - start) if start and ende else None,
+        "aufrufe": agg["n"], "dauer_s": dauer_s if dauer_s else None,
         "modellzeit_s": agg["ms"] / 1000, "gelesen": neu + agg["cr"], "neu": neu, "cache": agg["cr"],
         "geschrieben": agg["out"], "denk": agg["denk"],
         "prefill_max": max(pre) if pre else None,
         "decode_max": max(dec) if dec else None,
         "decode_median": sorted(dec)[len(dec) // 2] if dec else None,
         "kosten_usd": 0.0,
+        "review": review,
     }
 
 def antigravity_lauf(cfg):
@@ -235,18 +250,29 @@ def html_tabelle(rows, out, vorlaeufig=False, extra=""):
         zeilen = r.get("zeilen") or 0
         kb = (r.get("bytes") or 0) / 1024
         code_td = f'<b>{rate(zeilen)}</b>{bar(zeilen, maxloc, "zeit")}<small>{kb:.0f} KB</small>' if zeilen else '<b>0</b><div class="bar zeit"><span style="width:0.0%"></span></div><small>kein Code</small>'
+        rev = r.get("review")
+        if rev:
+            dauer_sub = f'{mmss(rev["build_dauer_s"]).replace(" min", "")} + {mmss(rev["dauer_s"]).replace(" min", "")} Blind-Review · {r["aufrufe"]} Aufrufe ({rev["build_aufrufe"]}+{rev["aufrufe"]})'
+            lesen_sub = f'{cache_pct:.0f} % Cache · +{tok(rev["gelesen"])} Review'
+            schr_sub = f'{denk_txt} · +{tok(rev["geschrieben"])} Review'
+            quali_sub = '88,5 % → 89,5 % nach Blind-Review'
+        else:
+            dauer_sub = f'{r["aufrufe"]} Modell-Aufruf{"" if r["aufrufe"] == 1 else "e"}'
+            lesen_sub = f'{cache_pct:.0f} % aus Cache'
+            schr_sub = denk_txt
+            quali_sub = r["status"].replace("gescheitert – ", "") if r["status"] else "Prüfliste, 44 Punkte"
         trs.append(f"""
 <tr class="{'lokal' if lokal else 'cloud'}{' fail' if not r["qualitaet"] else ''}">
   <td class="modell"><b>{H.escape(r["modell"])}</b><small>{H.escape(r["agent"])} · {H.escape(r["engine"])}</small></td>
-  <td><b>{H.escape(r["gpu"])}</b><small>Denken: {H.escape(r["denken"])}</small></td>
-  <td class="num"><b>{mmss(r["dauer_s"])}</b>{bar(r["dauer_s"], maxdauer, "zeit")}<small>{r["aufrufe"]} Modell-Aufruf{"" if r["aufrufe"] == 1 else "e"}</small></td>
-  <td class="num"><b>{tok(r["gelesen"])}</b><small>{cache_pct:.0f} % aus Cache</small></td>
+  <td><b>{H.escape(r["gpu"])}</b><small>Denken: {H.escape(r["denken"])} · Superpowers</small></td>
+  <td class="num"><b>{mmss(r["dauer_s"])}</b>{bar(r["dauer_s"], maxdauer, "zeit")}<small>{H.escape(dauer_sub)}</small></td>
+  <td class="num"><b>{tok(r["gelesen"])}</b><small>{H.escape(lesen_sub)}</small></td>
   <td class="num"><b>{rate(r["prefill_max"])}</b>{bar(r["prefill_max"], maxpre, "lesen")}<small>{'Token/s' if r["prefill_max"] else 'Cloud: nicht messbar'}</small></td>
-  <td class="num"><b>{tok(r["geschrieben"])}</b><small>{denk_txt}</small></td>
+  <td class="num"><b>{tok(r["geschrieben"])}</b><small>{H.escape(schr_sub)}</small></td>
   <td class="num"><b>{rate(r["decode_max"])}</b>{bar(r["decode_max"], maxdec, "schreiben")}<small>Token/s{'' if lokal else ' inkl. Wartezeit'}</small></td>
   <td class="num kosten">{kosten}</td>
   <td class="num">{code_td}</td>
-  <td class="num quali"><b>{H.escape(r["qualitaet"] or "gescheitert")}</b><small>{H.escape(r["status"].replace("gescheitert – ", "") if r["status"] else "Prüfliste, 44 Punkte")}</small></td>
+  <td class="num quali"><b>{H.escape(r["qualitaet"] or "gescheitert")}</b><small>{H.escape(quali_sub)}</small></td>
 </tr>""")
     hinweis = '<p class="vorl">Vorläufig – Läufe noch nicht abgeschlossen</p>' if vorlaeufig else ''
     doc = f"""<!DOCTYPE html>
@@ -304,7 +330,7 @@ tr.sep td{{background:none;border:none;color:var(--honig);font-size:12px;letter-
 .hinweisbox li strong{{color:var(--text)}}
 </style></head><body>
 <h1>Bienenstock-Simulation · <span>Modellvergleich</span></h1>
-<p class="sub">Gleicher Prompt (Single-File-Web-App), sechs Modelle · Agenten-Lauf bis zur fertigen Datei</p>
+<p class="sub">Gleicher Prompt (Single-File-Web-App), sechs Modelle · alle mit Superpowers (SuperSkills) · Agenten-Lauf bis zur fertigen Datei</p>
 {hinweis}
 <table>
 <thead>
