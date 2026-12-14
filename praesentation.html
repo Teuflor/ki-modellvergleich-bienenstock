@@ -152,7 +152,8 @@ tr.sep td{background:none;border:none;color:var(--honig);font-size:12px;letter-s
     <li><strong>Claude Opus 5.5 (98 % → 96,5 %):</strong> F2 auf 🟡 (−1,5 Pkt., Wasser-Lagerzahl <code>S.waterRes</code> ebenfalls nur Pool-Zähler). Außerdem nicht gewichtet (Abschnitt G): Königin als eigenes Agenten-Objekt.</li>
     <li><strong>Qwen4-35B-A3B (88 % → 88,5 %):</strong> A3 auf ✅ (+0,5 Pkt., Verweis am Dateikopf Z. 8 + voller Modulplan am Script-Beginn; vorher unverhältnismäßig streng).</li>
     <li><strong>Reaktion von Claude Opus 5.5:</strong> Als Opus 5.5 den Commit der Zweitprüfung im Repo bemerkte, bestätigte er die um 2–4 Prozentpunkte zu milde Bewertung für Sonnet und Opus und bot an, die Punkte entsprechend nachzujustieren.</li>
-    <li><strong>Vergessene API-Kostenzusammenfassung:</strong> Obwohl die umgerechneten API-Kosten bereits im ursprünglichen Auftrag verlangt waren, ließ Opus 5.5 die detaillierte Kostenzusammenfassung (Aufschlüsselung nach Token-Art, USD/EUR und Gesamtsumme) zunächst weg und reichte sie erst nach expliziter Nachfrage nach (Commit <code>825e8f4</code>).</li>
+    <li><strong>Vergessene API-Kostenzusammenfassung (Opus 5.5):</strong> Obwohl die umgerechneten API-Kosten bereits im ursprünglichen Auftrag verlangt waren, ließ Opus 5.5 die detaillierte Kostenzusammenfassung zunächst weg und reichte sie erst nach expliziter Nachfrage nach (Commit <code>825e8f4</code>).</li>
+    <li><strong>Eigener Fehler der Zweitprüfung (Gemini 4 Neon):</strong> Beim Einpflegen von Gemini 4 Hydrogen und Neon nahm der Zweitprüfer ohne Recherche an, es gebe keine öffentliche API-Preisliste, und ließ die Google-Kosten zunächst leer – erst nach Nutzer-Hinweis auf <code>aistudio.google.com/docs/pricing</code> wurden sie nachgetragen (Commit <code>48954de</code>).</li>
   </ul>
 </div>
 </body></html>

@@ -65,3 +65,7 @@ Opus 5.5 hätte die betroffenen Punkte daraufhin also berichtigt. Die korrigiert
 ### Weiterer Befund: Erst auf Nachfrage ergänzte API-Kostenzusammenfassung
 
 Obwohl bereits im ursprünglichen Auftrag verlangt war, die hypothetischen API-Kosten der Cloud-Modelle zusammenzufassen, enthielt die erste Fassung von `README.md` und `praesentation.html` (Commit `f260270`) lediglich den Einzelwert in der Haupttabelle – ohne die angeforderte Kostenzusammenfassung. Erst nach einer erneuten, expliziten Erinnerung des Nutzers (*„und es fehlt die kostenzusammenfassung die ich wollte (umgerechnet falls über api )“*) reichte Opus 5.5 die Aufschlüsselung nach Token-Art, USD/EUR und Gesamtsumme (`18,19 $ / 16,91 €`) nach (Commit `825e8f4`).
+
+### Transparenzhinweis zur Zweitprüfung (Gemini 4 Neon)
+
+Beim anschließenden Einpflegen der beiden Antigravity-Läufe (**Gemini 4 Hydrogen** und **Gemini 4 Neon**) unterlief dem Zweitprüfer (Gemini 4 Neon) ein eigener Fehler: Er nahm ohne vorherige Recherche an, dass für beide Modelle keine öffentliche API-Preisliste existiere, und ließ die Google-API-Kosten zunächst leer (`–`). Erst nach Hinweis des Nutzers auf [`aistudio.google.com/docs/pricing`](https://aistudio.google.com/docs/pricing) wurden die offiziellen Listenpreise nachgeschlagen und eingerechnet (Commit `48954de`).
