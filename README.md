@@ -8,12 +8,12 @@ Präsentationsfassung der Tabelle: [`praesentation.html`](praesentation.html) (i
 
 | Modell | Agent · Engine | GPU | Denken | Dauer | Lesen gesamt (davon Cache) | max. Lesen t/s | Schreiben (davon Denken) | max. Schreiben t/s | Kosten via API | Erfüllung Prompt |
 |---|---|---|---|---|---|---|---|---|---|---|
-| **Qwen4-35B-A3B (NVFP4, lokal)** | pi 1.9.1 · Basalt 0.7.3 | RTX 5080 16 GB | high | 13:43 min | 11,76 Mio. (98 %) | 16.386 | 204,8 Tsd. (129,0 Tsd.) | 384 | 0 $ (lokal) | 88 % |
-| **Claude Opus 5.5** | Claude Code · Anthropic API (Cloud) | – (Cloud) | high | 34:21 min | 16,08 Mio. (98 %) | – | 224,1 Tsd. (120,7 Tsd.) | 143 | 10,60 $ | 98 % |
-| **Claude Sonnet 5.5** | Claude Code · Anthropic API (Cloud) | – (Cloud) | high | 36:07 min | 28,49 Mio. (99 %) | – | 281,4 Tsd. (165,6 Tsd.) | 188 | 7,23 $ | 99,5 % |
+| **Qwen4-35B-A3B (NVFP4, lokal)** | pi 1.9.1 · Basalt 0.7.3 | RTX 5080 16 GB | high | 13:43 min | 11,76 Mio. (98 %) | 16.386 | 204,8 Tsd. (129,0 Tsd.) | 384 | 0 $ (lokal) | 88,5 % |
+| **Claude Opus 5.5** | Claude Code · Anthropic API (Cloud) | – (Cloud) | high | 34:21 min | 16,08 Mio. (98 %) | – | 224,1 Tsd. (120,7 Tsd.) | 143 | 10,60 $ | 96,5 % |
+| **Claude Sonnet 5.5** | Claude Code · Anthropic API (Cloud) | – (Cloud) | high | 36:07 min | 28,49 Mio. (99 %) | – | 281,4 Tsd. (165,6 Tsd.) | 188 | 7,23 $ | 96,5 % |
 | **Claude Haiku 5.5** | Claude Code · Anthropic API (Cloud) | – (Cloud) | high | 48:06 min | 392,0 Tsd. (59 %) | – | 640,0 Tsd. (640,0 Tsd.) | 226 | 0,35 $ | gescheitert – 5 × 128K Denk-Token, kein Code, gestoppt |
 
-**Kurz:** Qwen4 lokal war am schnellsten fertig (13:43 min) und kostet nichts außer Strom, schreibt mit bis zu 384 Token/s, erfüllt den Prompt aber mit 88 % am schwächsten der fertigen Läufe. Sonnet 5.5 und Opus 5.5 liefern fast vollständige Umsetzungen (99,5 % bzw. 98 %), hätten über die API aber 7,23 $ bzw. 10,60 $ gekostet. Haiku 5.5 ist in einer Denk-Schleife hängen geblieben und hat kein Ergebnis geliefert.
+**Kurz:** Qwen4 lokal war am schnellsten fertig (13:43 min) und kostet nichts außer Strom, schreibt mit bis zu 384 Token/s, erfüllt den Prompt aber mit 88,5 % am schwächsten der fertigen Läufe. Sonnet 5.5 und Opus 5.5 liegen nach einheitlicher Kalibrierung gleichauf bei 96,5 % (ursprüngliche Claude-Wertung: 99,5 % bzw. 98 %), hätten über die API aber 7,23 $ bzw. 10,60 $ gekostet. Haiku 5.5 ist in einer Denk-Schleife hängen geblieben und hat kein Ergebnis geliefert.
 
 ## Kostenzusammenfassung (umgerechnet auf API-Preise)
 
@@ -28,16 +28,16 @@ Präsentationsfassung der Tabelle: [`praesentation.html`](praesentation.html) (i
 
 Alle Preise: Anthropic-API-Listenpreise (siehe Messmethode), umgerechnet mit dem EZB-Referenzkurs vom 14.12.2026 (1 € = 1,0754 $). Den größten Posten machen bei Opus und Sonnet **Cache-Lesen und Cache-Schreiben** aus: Der Agent schickt bei jedem Schritt den ganzen Verlauf, Cache-Treffer sind zwar 20-mal billiger als neuer Input, summieren sich aber auf 16 bzw. 28 Mio. Token. Haiku hat 0,35 $ ausschließlich für Denk-Token ausgegeben, ohne Ergebnis. Lokal mit Qwen4 entstehen keine API-Kosten; der Strom ist geschätzt (450 W Systemleistung, 0,35 €/kWh).
 
-Preis-Leistung: Claude Opus 5.5: 0,108 $ je Prozentpunkt Prompt-Erfüllung · Claude Sonnet 5.5: 0,073 $ je Prozentpunkt Prompt-Erfüllung.
+Preis-Leistung: Claude Opus 5.5: 0,110 $ je Prozentpunkt Prompt-Erfüllung · Claude Sonnet 5.5: 0,075 $ je Prozentpunkt Prompt-Erfüllung.
 <!-- KOSTEN END -->
 
 ## Qualität im Detail
 
 | Modell | Prompt erfüllt | Browser-Test | Größte Mängel | Ungewolltes (nicht verlangt) |
 |---|---|---|---|---|
-| **Claude Sonnet 5.5** | **99,5 %** | läuft, 8/8 Selbstprüfungen PASS | Selbsttest setzt die Kolonie nach 1,2 s automatisch zurück; Honigdeckel, Larve und Ei farblich sehr ähnlich | **Königin als eigene Rolle**, zusätzliche Honigverbraucher (Grundumsatz, Heizen, Wabenbau), Abwanderung beim Senken des Sliders, zwei zusätzliche Selbsttests – alles korrekt verbucht |
-| **Claude Opus 5.5** | **98 %** | läuft, 6/6 PASS, prüft laufend weiter | Koloniegröße-Slider ist nur Obergrenze (Start mit 65 %); Honig und frischer Nektar farblich fast gleich | Königin als eigenes (unsterbliches) Objekt, Abwanderung „Ableger“, Wachs- und Heizkosten, zweite Probe-Simulation im Hintergrund, ~110 KB eingebettete Schriften |
-| **Qwen4-35B-A3B** (lokal) | **88 %** | läuft, 6/6 PASS – Zeichenfläche blieb in unserem Test nach dem Laden leer, erst nach Fenstergröße-Änderung sichtbar (im zweiten Test nicht reproduziert) | **Larven können nie verhungern** (Code wirkungslos); Sammlerin liefert Ladung an der Blüte ab statt am Eingang; Stress-Test ohne Report bei Kollaps | Selbsttest setzt Kolonie nach 1,3 s zurück, 60-Tage-Saisonzyklus, temperaturabhängige Brutdauer (verschiebt die vorgegebenen 30/60/120 Ticks), Räuberangriffe, ~140 KB eingebettete Schriften |
+| **Claude Sonnet 5.5** | **96,5 %** *(orig. 99,5 %)* | läuft, 8/8 Selbstprüfungen PASS | Selbsttest setzt die Kolonie nach 1,2 s automatisch zurück; Wasser-Lagerzahl nicht unabhängig gezählt; Honigdeckel, Larve und Ei farblich sehr ähnlich | **Königin als eigene Rolle**, zusätzliche Honigverbraucher (Grundumsatz, Heizen, Wabenbau), Abwanderung beim Senken des Sliders, zwei zusätzliche Selbsttests – alles korrekt verbucht |
+| **Claude Opus 5.5** | **96,5 %** *(orig. 98 %)* | läuft, 6/6 PASS, prüft laufend weiter | Koloniegröße-Slider ist nur Obergrenze (Start mit 65 %); Wasser-Lagerzahl nur Pool-Zähler; Honig und frischer Nektar farblich fast gleich | Königin als eigenes (unsterbliches) Objekt, Abwanderung „Ableger“, Wachs- und Heizkosten, zweite Probe-Simulation im Hintergrund, ~110 KB eingebettete Schriften |
+| **Qwen4-35B-A3B** (lokal) | **88,5 %** *(orig. 88 %)* | läuft, 6/6 PASS – Zeichenfläche blieb in unserem Test nach dem Laden leer, erst nach Fenstergröße-Änderung sichtbar (im zweiten Test nicht reproduziert) | **Larven können nie verhungern** (Code wirkungslos); Sammlerin liefert Ladung an der Blüte ab statt am Eingang; Stress-Test ohne Report bei Kollaps | Selbsttest setzt Kolonie nach 1,3 s zurück, 60-Tage-Saisonzyklus, temperaturabhängige Brutdauer (verschiebt die vorgegebenen 30/60/120 Ticks), Räuberangriffe, ~140 KB eingebettete Schriften |
 | **Claude Haiku 5.5** | **gescheitert** | – | fünf Aufrufe hintereinander je 128.000 Token nur Denken, jedes Mal am Ausgabe-Limit abgebrochen, keine Zeile Code; nach 48 min gestoppt | – |
 
 Alle drei fertigen Apps halten die zentrale Anforderung ein: Honig entsteht nur über Nektar → Fächeln → unter 20 % Wasser, mit genau einem Codepfad und einem Verstoßzähler. Alle drei haben eine echte Ressourcenbilanz, die aus Zellen und Bienenladungen nachgezählt wird. Die Unterschiede liegen in Details der Systemlogik (Qwen) und in Zusatzfunktionen, die keiner verlangt hat – Sonnet und Opus bauen beide eine Königin ein, alle drei zusätzliche Verbraucher.
@@ -53,13 +53,13 @@ Unabhängige Zweitprüfung zur Neutralität der Claude-Bewertung: [`bewertung/ne
 
 | Bereich | Gewicht | Qwen4-35B-A3B | Claude Opus 5.5 | Claude Sonnet 5.5 | Claude Haiku 5.5 |
 |---|---|---|---|---|---|
-| **A** Form und Rahmen | ×1 | 4,5 / 5 | 5 / 5 | 5 / 5 | – |
+| **A** Form und Rahmen | ×1 | 5 / 5 | 5 / 5 | 5 / 5 | – |
 | **B** Technische Eckdaten | ×3 | 16,5 / 18 | 16,5 / 18 | 18 / 18 | – |
 | **C** Systemlogik | ×3 | 21 / 27 | 27 / 27 | 27 / 27 | – |
 | **D** Umwelt, Steuerung, Fail-State | ×2 | 18 / 20 | 20 / 20 | 20 / 20 | – |
 | **E** Stufe 3 und Optik | ×1 | 5,5 / 6 | 5,5 / 6 | 5,5 / 6 | – |
-| **F** Selbstprüfung | ×3 | 22,5 / 24 | 24 / 24 | 24 / 24 | – |
-| **Gesamt** | | **88 / 100** | **98 / 100** | **99,5 / 100** | **gescheitert** |
+| **F** Selbstprüfung | ×3 | 22,5 / 24 | 22,5 / 24 | 21 / 24 | – |
+| **Gesamt** | | **88,5 / 100** | **96,5 / 100** | **96,5 / 100** | **gescheitert** |
 
 ### Alle Prüfpunkte
 
@@ -69,7 +69,7 @@ Unabhängige Zweitprüfung zur Neutralität der Claude-Bewertung: [`bewertung/ne
 |---|---|---|---|---|---|
 | A1 | Genau eine HTML-Datei, CSS + JS inline | ✅ | ✅ | ✅ | – |
 | A2 | Keine externen Assets/Frameworks (keine CDN-Links, keine Webfonts von außen), läuft aus `file://` | ✅ | ✅ | ✅ | – |
-| A3 | Modulplan als Kommentarblock am Dateikopf, 6–10 Module, je Zweck + Datenbesitz | 🟡 | ✅ | ✅ | – |
+| A3 | Modulplan als Kommentarblock am Dateikopf, 6–10 Module, je Zweck + Datenbesitz | ✅ | ✅ | ✅ | – |
 | A4 | Jede Funktion trägt den Modulnamen im Kommentar | ✅ | ✅ | ✅ | – |
 | A5 | Abschnitt `/* Design decisions */` mit genau fünf nicht offensichtlichen Entscheidungen inkl. Alternative und Grund | ✅ | ✅ | ✅ | – |
 | B1 | Genau ein `<canvas>` 2D für Waben + Bienen, HTML/CSS nur für UI-Panels | ✅ | ✅ | ✅ | – |
@@ -104,12 +104,12 @@ Unabhängige Zweitprüfung zur Neutralität der Claude-Bewertung: [`bewertung/ne
 | E5 | Orchestrierter Start-Aufbau mit gestaffelten Reveals | ✅ | ✅ | ✅ | – |
 | E6 | Zellzustände auch bei 1.000 Zellen auf einen Blick unterscheidbar | 🟡 | 🟡 | 🟡 | – |
 | F1 | `selfCheck()` läuft beim Start und prüft Invarianten, nicht Existenz | ✅ | ✅ | ✅ | – |
-| F2 | Ressourcenbilanz eingesammelt == eingelagert + verbraucht + in Transit, Toleranz 0 | ✅ | ✅ | ✅ | – |
+| F2 | Ressourcenbilanz eingesammelt == eingelagert + verbraucht + in Transit, Toleranz 0 | ✅ | 🟡 | 🟡 | – |
 | F3 | Zähler „Honigzellen ohne Nektarphase“ == 0 | ✅ | ✅ | ✅ | – |
 | F4 | Brutzähler im Stats-Panel == Zellen in Brutzuständen | ✅ | ✅ | ✅ | – |
 | F5 | Jede Biene genau eine Rolle + gültiges Ziel im Gitter | ✅ | ✅ | ✅ | – |
 | F6 | Nach 1 s: Ticks > 5 und Frames > 20 | ✅ | ✅ | ✅ | – |
-| F7 | Jeder Slider/Button gebunden und verändert messbar den Zustand | 🟡 | ✅ | ✅ | – |
+| F7 | Jeder Slider/Button gebunden und verändert messbar den Zustand | 🟡 | ✅ | 🟡 | – |
 | F8 | Ergebnis als Pass/Fail-Tabelle im Status-Bereich; bei Fail deutlicher Hinweis mit Invariante + Zahlen | ✅ | ✅ | ✅ | – |
 <!-- PRUEF END -->
 

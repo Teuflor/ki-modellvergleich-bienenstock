@@ -232,6 +232,11 @@ td.mx.fail{{color:#e8735a}}
 .voll th{{text-align:left}}
 tr.sep td{{background:none;border:none;color:var(--honig);font-size:12px;letter-spacing:.08em;text-transform:uppercase;padding:14px 12px 2px}}
 .legende i{{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}}
+.hinweisbox{{margin-top:32px;padding:18px 22px;background:rgba(242,168,59,.06);border:1px solid var(--line);border-left:4px solid var(--honig);border-radius:8px;font-size:13.5px;line-height:1.5;color:var(--text)}}
+.hinweisbox b{{color:var(--honig)}}
+.hinweisbox ul{{margin:8px 0 0;padding-left:20px;color:var(--mute)}}
+.hinweisbox li{{margin:4px 0}}
+.hinweisbox li strong{{color:var(--text)}}
 </style></head><body>
 <h1>Bienenstock-Simulation · <span>Modellvergleich</span></h1>
 <p class="sub">Gleicher Prompt (Single-File-Web-App), vier Modelle · Agenten-Lauf bis zur fertigen Datei</p>
@@ -364,6 +369,19 @@ def kosten_md(rows):
     md.append(f"| **Alle Cloud-Läufe** | | | | | | **{d(summe)}** | **{e(summe)}** |")
     return "\n".join(md), summe
 
+def html_neutralitaet():
+    return """
+<h2>Neutralitätsprüfung · <span>Kalibrierung der Punktzahlen</span></h2>
+<div class="hinweisbox">
+  <b>Unabhängige Zweitprüfung (Antigravity / Gemini 4 Neon):</b> Die ursprüngliche Bewertung erfolgte durch Claude Opus 5.5 und drei nicht verblindete Opus-5.5-Subagenten (Originalwerte: Qwen4 <b>88 %</b> · Opus 5.5 <b>98 %</b> · Sonnet 5.5 <b>99,5 %</b>). Die Rangfolge und die wesentlichen Logikfehler bei Qwen4 (C7, C4, D8) sind im Code belegt; zur Beseitigung von Doppelstandards wurden folgende Punkte einheitlich nachkalibriert:
+  <ul>
+    <li><strong>Claude Sonnet 5.5 (99,5 % → 96,5 %):</strong> F2 auf 🟡 (−1,5 Pkt., Wasser-Lagerzahl nicht unabhängig gezählt + Zusatzterm <code>lost</code>) und F7 auf 🟡 (−1,5 Pkt., Selbsttest löst nach 1,2 s automatisch Reset/Stress-Test auf laufender Kolonie aus). Außerdem nicht gewichtet (Abschnitt G): Königin als eigene Rolle.</li>
+    <li><strong>Claude Opus 5.5 (98 % → 96,5 %):</strong> F2 auf 🟡 (−1,5 Pkt., Wasser-Lagerzahl <code>S.waterRes</code> ebenfalls nur Pool-Zähler). Außerdem nicht gewichtet (Abschnitt G): Königin als eigenes Agenten-Objekt.</li>
+    <li><strong>Qwen4-35B-A3B (88 % → 88,5 %):</strong> A3 auf ✅ (+0,5 Pkt., Verweis am Dateikopf Z. 8 + voller Modulplan am Script-Beginn; vorher unverhältnismäßig streng).</li>
+    <li><strong>Reaktion von Claude Opus 5.5:</strong> Als Opus 5.5 den Commit der Zweitprüfung im Repo bemerkte, bestätigte er die um 2–4 Prozentpunkte zu milde Bewertung für Sonnet und Opus und bot an, die Punkte entsprechend nachzujustieren.</li>
+  </ul>
+</div>"""
+
 def html_kosten(rows, summe):
     import html as H
     def d(x): return f"{x:.2f} $".replace(".", ",")
@@ -452,7 +470,7 @@ def main():
             t = t.split(a)[0] + a + "\n" + text + "\n" + b + t.split(b)[1]
             readme.write_text(t)
     html_tabelle(rows, root / "praesentation.html", vorlaeufig="--vorlaeufig" in sys.argv,
-                 extra=html_kosten(rows, summe) + html_matrix(rows, gruppen, punkte))
+                 extra=html_kosten(rows, summe) + html_matrix(rows, gruppen, punkte) + html_neutralitaet())
     print("\n".join(md))
 
 if __name__ == "__main__":

@@ -45,12 +45,12 @@ Die wesentlichen Punktabzüge bei Qwen4-35B-A3B beruhen auf **echten, im Code na
 - **Keine Manipulation:** Es gibt keinen Hinweis darauf, dass Qwen4 Fehler angedichtet wurden. Rund 7–8 Prozentpunkte des Abstands zu Opus/Sonnet gehen direkt auf reale, funktionale Bugs in Qwen4 zurück (insbesondere C7 und C4).
 - **Kalibrierte Einschätzung bei einheitlichem Maßstab:** Berücksichtigt man die oben genannten Doppelstandards (F2-Wasserbilanz, F7-Reset-Seiteneffekt bei Sonnet sowie eine moderate Gewichtung von explizit unerwünschten Zusätzen wie der Königin-Rolle), liegen die Modelle näher beieinander als die Originalwerte suggerieren:
 
-| Modell | Original-Wertung (Claude) | Kalibrierte Einordnung (Zweitprüfung) |
-|---|---|---|
-| **Claude Sonnet 5.5** | 99,5 % | ca. **95–96 %** |
-| **Claude Opus 5.5** | 98 % | ca. **95–97 %** |
-| **Qwen4-35B-A3B (lokal)** | 88 % | ca. **88–89 %** |
-| **Claude Haiku 5.5** | gescheitert | **gescheitert** (bestätigt) |
+| Modell | Original-Wertung (Claude) | Korrigierte Wertung (44 Punkte A–F) | Anpassungen |
+|---|---|---|---|
+| **Claude Sonnet 5.5** | 99,5 % | **96,5 %** | F2 → 🟡 (−1,5), F7 → 🟡 (−1,5) |
+| **Claude Opus 5.5** | 98 % | **96,5 %** | F2 → 🟡 (−1,5) |
+| **Qwen4-35B-A3B (lokal)** | 88 % | **88,5 %** | A3 → ✅ (+0,5) |
+| **Claude Haiku 5.5** | gescheitert | **gescheitert** | bestätigt |
 
 ---
 
@@ -60,4 +60,4 @@ Als der koordinierende Agent (**Claude Opus 5.5**) beim anschließenden Ergänze
 
 > *„Die Zweitprüfung kommt zu dem Schluss, dass die Rangfolge stimmt und Qwens Mängel echt sind. Sonnet und Opus sieht sie aber um etwa 2 bis 4 Prozentpunkte zu mild bewertet, und das deckt sich mit meinem eigenen Eindruck. Wenn du willst, kann ich die betroffenen Punkte nach ihren Hinweisen nachjustieren.“*
 
-Opus 5.5 hätte die betroffenen Punkte daraufhin also berichtigt. Die ursprünglichen Werte (`88 % / 98 % / 99,5 %`) wurden bewusst unverändert gelassen, damit sowohl die Originalbewertung als auch der Effekt der unabhängigen Gegenprüfung nachvollziehbar bleiben.
+Opus 5.5 hätte die betroffenen Punkte daraufhin also berichtigt. Die korrigierten Werte (`88,5 % / 96,5 % / 96,5 %`) wurden anschließend konsistent in die Einzelbewertungen, die `README.md` und die `praesentation.html` übernommen; die ursprünglichen Werte bleiben dort jeweils transparent dokumentiert.

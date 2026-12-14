@@ -9,7 +9,7 @@
   "gpu": "RTX 5080 16 GB",
   "denken": "high",
   "datei_ergebnis": "bienenstock_qwen4-35b-a3b_pi_basalt_rtx5080.html",
-  "qualitaet": "88 %",
+  "qualitaet": "88,5 %",
   "bewertung": "qwen4-35b-a3b.md"
  },
  {
@@ -22,7 +22,7 @@
   "gpu": "– (Cloud)",
   "denken": "high",
   "datei_ergebnis": "bienenstock_claude-opus-5-5_claude-code.html",
-  "qualitaet": "98 %",
+  "qualitaet": "96,5 %",
   "bewertung": "claude-opus-5-5.md"
  },
  {
@@ -35,7 +35,7 @@
   "gpu": "– (Cloud)",
   "denken": "high",
   "datei_ergebnis": "bienenstock_claude-sonnet-5-5_claude-code.html",
-  "qualitaet": "99,5 %",
+  "qualitaet": "96,5 %",
   "bewertung": "claude-sonnet-5-5.md"
  },
  {

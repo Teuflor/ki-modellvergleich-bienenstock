@@ -1,8 +1,8 @@
 # Bewertung: bienenstock_qwen4-35b-a3b_pi_basalt_rtx5080.html
 
-**Punktzahl:** 88 von 100 (88 %)
+**Punktzahl:** 88,5 von 100 (88,5 %) *(nach Zweitprüfung korrigiert von 88 %)*
 
-Rechnung: A 4,5/5 (×1) · B 5,5/6 (×3 = 16,5/18) · C 7/9 (×3 = 21/27) · D 9/10 (×2 = 18/20) · E 5,5/6 (×1) · F 7,5/8 (×3 = 22,5/24)
+Rechnung: A 5/5 (×1) · B 5,5/6 (×3 = 16,5/18) · C 7/9 (×3 = 21/27) · D 9/10 (×2 = 18/20) · E 5,5/6 (×1) · F 7,5/8 (×3 = 22,5/24)
 
 ## Kurzfazit
 Die Architektur ist sauber: 10 Module, ein Fixed-Timestep-Loop, Ganzzahl-Buchhaltung und eine Honigkette mit genau einem Codepfad zu Honig (`hcCap`). Der `selfCheck` rechnet die Lagermenge wirklich aus den Zellen, Puffern und der Fracht nach, er prüft also echt und nicht nur trivial. Zwei Logikfehler fallen aber schwer ins Gewicht. Erstens wird die Ladung der Sammlerin schon einen Tick nach dem Beladen an der Blüte „am Eingang“ gutgeschrieben, die Biene fliegt leer zurück. Zweitens kann eine Larve nie verhungern, weil der Hunger-Zähler im nächsten Tick ohne Fütterung zurückgesetzt wird. Dazu kommen kleinere Mängel: Der Stress-Report fehlt bei einem Kollaps, und die Selbstprüfung löst nach 1,3 s einen Reset aus.
@@ -13,7 +13,7 @@ Die Architektur ist sauber: 10 Module, ein Fixed-Timestep-Loop, Ganzzahl-Buchhal
 |---|---|---|---|
 | A1 | Eine Datei, CSS+JS inline | ✅ | `<style>` Z. 7–217, `<script>` Z. 362–2419 |
 | A2 | Keine externen Assets | ✅ | Keine URLs; Fonts als base64-woff2 (Z. 13, 18), geprüft: gültige Fraunces- und Spline-Sans-Mono-Fonts |
-| A3 | Modulplan am Dateikopf, 6–10 Module | 🟡 | 10 Module mit Zweck + Datenbesitz (Z. 364–412), aber erst am Anfang des Scripts, nicht am Dateikopf (Z. 8 verweist nur dorthin) |
+| A3 | Modulplan am Dateikopf, 6–10 Module | ✅ | 10 Module mit Zweck + Datenbesitz (Z. 364–412) am Anfang des Scripts mit Verweis am Dateikopf (Z. 8) *(Zweitprüfung: von 🟡 auf ✅ korrigiert, da sonst unverhältnismäßig strenger als bei Sonnet/Opus)* |
 | A4 | Modulname an jeder Funktion | ✅ | `// [modul]`-Tags durchgängig; kleine Lücken (z. B. `resReturnCargo` Z. 707 teilt sich den Kommentar) |
 | A5 | 5 Design decisions mit Alternative + Grund | ✅ | Z. 414–452, genau 5, jeweils mit Alternative und Begründung |
 | B1 | Ein Canvas 2D | ✅ | Nur `#hive` (Z. 234), DOM nur für Panels |

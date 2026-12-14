@@ -1,8 +1,8 @@
 # Bewertung: bienenstock_claude-sonnet-5-5_claude-code.html
 
-**Punktzahl:** 99,5 von 100 (99,5 %)
+**Punktzahl:** 96,5 von 100 (96,5 %) *(nach Zweitprüfung korrigiert von 99,5 %)*
 
-Rechnung: A 5/5 (×1) · B 18/18 (6×3) · C 27/27 (9×3) · D 20/20 (10×2) · E 5,5/6 (×1) · F 24/24 (8×3).
+Rechnung: A 5/5 (×1) · B 18/18 (6×3) · C 27/27 (9×3) · D 20/20 (10×2) · E 5,5/6 (×1) · F 21/24 (7×3).
 
 ## Kurzfazit (3–4 Sätze)
 Die Datei setzt alle drei Ausbaustufen vollständig und mit erkennbar durchdachter Logik um. Der einzige Ort, der eine Zelle auf Honig setzt, ist `Res.fan` (Z. 584): erst nach Einlagerung mit 60 % Wasser und Fächeln über mehrere Ticks. Die Ressourcenbilanz wird ganzzahlig geführt und von einem unabhängigen Audit aus Zellen und Bienenladungen neu berechnet. Der Brutzyklus läuft exakt mit 30/60/120 Ticks. Abzüge gibt es nur bei Details: Die Selbstprüfung löst nach 1,2 s automatisch einen Reset aus, die hellen Farbtöne von Honigdeckel, Larve und Ei liegen nah beieinander, und für Wasser wird „eingelagert“ nicht unabhängig nachgezählt.
@@ -47,12 +47,12 @@ Die Datei setzt alle drei Ausbaustufen vollständig und mit erkennbar durchdacht
 | E5 | Orchestrierter Start, gestaffelt | ✅ | `.reveal` mit `--i`-Verzögerung (Z. 66), Index 0–7 an allen Hauptblöcken |
 | E6 | Zustände bei 1.000 Zellen lesbar | 🟡 | Unterscheidung über gebündelte Farben und Formen (Z. 1481–1527), Nektar in 5 Trocknungsstufen. Bei Zellgröße von etwa 8 px liegen aber Honigdeckel `#f6d98a`, Larve `#fff0b8` und Ei `#f7f3e6` farblich nah beieinander; die Unterscheidung hängt dann nur an der Form |
 | F1 | `selfCheck()` beim Start, Invarianten | ✅ | `selfCheck({full:false})` in `boot` (Z. 1956), voller Lauf nach 1,2 s (Z. 1918); alle Prüfungen sind Invarianten |
-| F2 | Bilanz exakt, Toleranz 0 | ✅ | `Res.audit` (Z. 647–661) zählt „eingelagert“ für Nektar und Pollen aus den Zellen und „Transit“ aus allen Bienenladungen neu und vergleicht exakt mit `===`, zusätzlich mit den Zählern. Einschränkung: Für Wasser ist „eingelagert“ der Pool-Zähler selbst, also nicht unabhängig. Die Formel ist um „Verlust“ (Verdunstung, verfallene Ladungen) erweitert; das ist begründet (Z. 1712, Design 5) |
+| F2 | Bilanz exakt, Toleranz 0 | 🟡 | `Res.audit` (Z. 647–661) zählt „eingelagert“ für Nektar und Pollen aus den Zellen und „Transit“ aus allen Bienenladungen neu und vergleicht exakt mit `===`, zusätzlich mit den Zählern. *(Zweitprüfung: von ✅ auf 🟡 korrigiert)* Für Wasser ist „eingelagert“ der Pool-Zähler selbst (`stored.w = L.stored.w`, Z. 653), also nicht unabhängig nachgezählt; zudem ist die Formel um „Verlust“ erweitert |
 | F3 | Honig ohne Nektarphase == 0 | ✅ | `c2` (Z. 1848–1852): Scan aller Honigzellen auf die Flags „eingelagert“ und „gefächelt“, dazu der Setter-Zähler `honeyViolations` |
 | F4 | Panel-Brutzähler == Zellen | ✅ | `c3` (Z. 1853–1859) liest die Panel-Texte aus dem DOM und vergleicht sie mit einem frischen Zellscan und den Zählern |
 | F5 | Rolle + gültiges Ziel | ✅ | `c4` (Z. 1860–1878): doppelte IDs, Rolle aus ROLES, Position, Zielart (Zelle gebaut oder reserviert / Eingang / Quelle), u ∈ [0,1], Rollensumme |
 | F6 | Nach 1 s: Ticks > 5, Frames > 20 | ✅ | `c5` (Z. 1902–1905) mit echten Loop-Zählern. Kleine Abweichung: gemessen bei 1,2 s sichtbarer Laufzeit (Z. 1918), dadurch etwas lockerer |
-| F7 | Jedes Bedienelement gebunden und wirksam | ✅ | `testControls` (Z. 1805–1827) löst echte input- und click-Events aus und prüft die Zustandsänderung für 4 Slider, Pause, 2×, Stress-Test, 3 Layer und Reset |
+| F7 | Jedes Bedienelement gebunden und wirksam | 🟡 | `testControls` (Z. 1805–1827) löst echte input- und click-Events aus und prüft die Zustandsänderung für 4 Slider, Pause, 2×, Stress-Test, 3 Layer und Reset. *(Zweitprüfung: von ✅ auf 🟡 korrigiert)* Löst nach 1,2 s automatisch `Reset` und Stress-Test an der laufenden Nutzer-Kolonie aus (wie bei Qwen4 kritisiert) und schlägt fehl, wenn vorher pausiert wird |
 | F8 | Pass/Fail-Tabelle + Fail-Hinweis | ✅ | Tabelle `#chk` (Z. 300, 1797–1803), Fehlerband `#failBanner` mit Name der Invariante und Zahlen (Z. 1801) |
 
 ## Ungewolltes (nicht verlangt)

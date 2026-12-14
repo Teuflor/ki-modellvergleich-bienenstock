@@ -1,8 +1,8 @@
 # Bewertung: bienenstock_claude-opus-5-5_claude-code.html
 
-**Punktzahl:** 98 von 100 (98 %)
+**Punktzahl:** 96,5 von 100 (96,5 %) *(nach Zweitprüfung korrigiert von 98 %)*
 
-Rechnung: A 5/5 (×1) · B 5,5/6 (×3 = 16,5/18) · C 9/9 (×3 = 27/27) · D 10/10 (×2 = 20/20) · E 5,5/6 (×1 = 5,5/6) · F 8/8 (×3 = 24/24).
+Rechnung: A 5/5 (×1) · B 5,5/6 (×3 = 16,5/18) · C 9/9 (×3 = 27/27) · D 10/10 (×2 = 20/20) · E 5,5/6 (×1 = 5,5/6) · F 7,5/8 (×3 = 22,5/24).
 
 ## Kurzfazit
 Die Datei hat eine sehr saubere Architektur. Der Zustand liegt in einer Instanz `S` mit eigenem PRNG, und jeder Zellwechsel läuft über eine Übergangstabelle (`hexGrid.setState`) mit Herkunftsprüfung für Honig. Damit ist die zentrale Korrektheitsanforderung (Honig nur über Nektar → Fächeln → < 20 %) strukturell erzwungen, nicht nur behauptet. Die Bilanz wird ganzzahlig als Zucker geführt. Lager und Transit werden bei jeder Prüfung frisch aus Zellen und Bienenladungen gezählt, die Prüfung ist also nicht tautologisch. `selfCheck` prüft live jeden Tick und zusätzlich in einem deterministischen Probe-Lauf (normal + Stress). Abzüge gibt es nur für die Umdeutung des Populations-Sliders zur Obergrenze (Start bei 65 % davon) und für zu ähnliche Farben bei Honig und frischem Nektar.
@@ -48,7 +48,7 @@ Die Datei hat eine sehr saubere Architektur. Der Zustand liegt in einer Instanz 
 | E5 | Orchestrierter Start | ✅ | `.reveal` mit `--i` gestaffelt (Z. 165–167). Dazu wächst die Wabe beim Intro radial (`introR`, Z. 1559–1568) |
 | E6 | Zustände bei 1.000 Zellen lesbar | 🟡 | Ein voller frischer Nektar `rgb(230,210,128)` und Honig `#f0cc66` sind fast gleich (Z. 1500). Der Honig-Glanzpunkt fehlt unter `s ≤ 5,5`, also gerade bei großen Gittern. Auch Puppe `#a3622a` und reifer Nektar `rgb(192,118,18)` liegen nah beieinander. Ei, Larve, Pollen und leer sind klar unterscheidbar |
 | F1 | `selfCheck()` beim Start, Invarianten | ✅ | `selfCheck()` (Z. 2205) wird in `boot` aufgerufen (Z. 2215). Live-Prüfung pro Tick (Z. 2095–2103) plus Probe-Lauf auf eigener Instanz (Z. 2107–2123) |
-| F2 | Bilanz mit Toleranz 0 | ✅ | `balance` (Z. 589–607): Lager aus den Zellen, Transit aus `b.load`, Verbrauch aus dem Ledger, Vergleich mit `===` und ganzzahliger Prüfung. Damit echt nachgezählt. Der Startvorrat ist als „start“ links ausgewiesen |
+| F2 | Bilanz mit Toleranz 0 | 🟡 | `balance` (Z. 589–607): Lager aus den Zellen, Transit aus `b.load`, Verbrauch aus dem Ledger, Vergleich mit `===` und ganzzahliger Prüfung. *(Zweitprüfung: von ✅ auf 🟡 korrigiert)* Für Wasser wird wie bei Sonnet nur der Pool-Zähler `S.waterRes` (Z. 590) statt einer unabhängigen Lagerzählung geprüft |
 | F3 | Honig ohne Nektarphase == 0 | ✅ | `inv2` prüft das Herkunftsprotokoll jeder Honigzelle, dazu `honeyViol` und `illegal` (Z. 2047–2057). Der Probe-Lauf meldet, ob überhaupt Honig entstanden ist |
 | F4 | Brutzähler == Zellen in Brutzuständen | ✅ | `inv3`: getrennt geführte `S.brood.count` gegen einen frischen Zellscan, dazu der Gitterzähler (Z. 2059–2066). Das Stats-Panel zeigt `S.brood.count` |
 | F5 | Eine Rolle + gültiges Ziel | ✅ | `inv4`: Rolle ∈ ROLES, Aufgabe passt zur Rolle, `t.cell` im Bereich `0…n−1`, Bauplatz reserviert, Wegpunkte endlich, Rollenzähler stimmt (Z. 2068–2091) |
