@@ -15,6 +15,22 @@ Präsentationsfassung der Tabelle: [`praesentation.html`](praesentation.html) (i
 
 **Kurz:** Qwen4 lokal war am schnellsten fertig (13:43 min) und kostet nichts außer Strom, schreibt mit bis zu 384 Token/s, erfüllt den Prompt aber mit 88 % am schwächsten der fertigen Läufe. Sonnet 5.5 und Opus 5.5 liefern fast vollständige Umsetzungen (99,5 % bzw. 98 %), hätten über die API aber 7,23 $ bzw. 10,60 $ gekostet. Haiku 5.5 ist in einer Denk-Schleife hängen geblieben und hat kein Ergebnis geliefert.
 
+## Kostenzusammenfassung (umgerechnet auf API-Preise)
+
+<!-- KOSTEN START -->
+| Modell | Input neu | Cache schreiben | Cache lesen | Ausgabe: Denken | Ausgabe: Text/Code | **Summe USD** | **Summe EUR** |
+|---|---|---|---|---|---|---|---|
+| **Qwen4-35B-A3B (NVFP4, lokal)** | – | – | – | – | – | 0 $ (lokal) | ≈ 0,04 € Strom |
+| **Claude Opus 5.5** | 0,00 $<br><sub>0,1 Tsd.</sub> | 2,98 $<br><sub>372,3 Tsd.</sub> | 3,14 $<br><sub>15,71 Mio.</sub> | 2,41 $<br><sub>120,7 Tsd.</sub> | 2,07 $<br><sub>103,4 Tsd.</sub> | **10,60 $** | **9,86 €** |
+| **Claude Sonnet 5.5** | 0,00 $<br><sub>0,2 Tsd.</sub> | 1,61 $<br><sub>401,7 Tsd.</sub> | 2,81 $<br><sub>28,09 Mio.</sub> | 1,66 $<br><sub>165,6 Tsd.</sub> | 1,16 $<br><sub>115,8 Tsd.</sub> | **7,23 $** | **6,72 €** |
+| **Claude Haiku 5.5** | 0,00 $<br><sub>0,0 Tsd.</sub> | 0,03 $<br><sub>159,2 Tsd.</sub> | 0,00 $<br><sub>232,8 Tsd.</sub> | 0,32 $<br><sub>640,0 Tsd.</sub> | 0,00 $<br><sub>0,0 Tsd.</sub> | **0,35 $** | **0,33 €** |
+| **Alle Cloud-Läufe** | | | | | | **18,19 $** | **16,91 €** |
+
+Alle Preise: Anthropic-API-Listenpreise (siehe Messmethode), umgerechnet mit dem EZB-Referenzkurs vom 14.12.2026 (1 € = 1,0754 $). Den größten Posten machen bei Opus und Sonnet **Cache-Lesen und Cache-Schreiben** aus: Der Agent schickt bei jedem Schritt den ganzen Verlauf, Cache-Treffer sind zwar 20-mal billiger als neuer Input, summieren sich aber auf 16 bzw. 28 Mio. Token. Haiku hat 0,35 $ ausschließlich für Denk-Token ausgegeben, ohne Ergebnis. Lokal mit Qwen4 entstehen keine API-Kosten; der Strom ist geschätzt (450 W Systemleistung, 0,35 €/kWh).
+
+Preis-Leistung: Claude Opus 5.5: 0,108 $ je Prozentpunkt Prompt-Erfüllung · Claude Sonnet 5.5: 0,073 $ je Prozentpunkt Prompt-Erfüllung.
+<!-- KOSTEN END -->
+
 ## Qualität im Detail
 
 | Modell | Prompt erfüllt | Browser-Test | Größte Mängel | Ungewolltes (nicht verlangt) |

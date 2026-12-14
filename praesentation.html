@@ -28,6 +28,10 @@ tr.fail td{background:rgba(232,115,90,.05)}
 .bar.zeit span{background:#c98a3a}.bar.lesen span{background:var(--wachs)}.bar.schreiben span{background:var(--honig)}
 .legende{display:flex;gap:22px;color:var(--mute);font-size:12.5px;margin-top:18px;flex-wrap:wrap}
 .mtx{border-spacing:0 4px;margin-top:4px}
+.stack{display:flex;height:8px;border-radius:3px;overflow:hidden;margin-top:8px;background:rgba(255,255,255,.06);width:260px}
+.stack span{display:block;height:100%}
+tr.summe td{background:none;border-left:none!important;border-right:none}
+tr.summe td.kosten b{font-size:22px}
 .mtx td{padding:7px 12px}
 .mtx th{padding:0 12px 4px}
 h2{font:700 26px/1.1 Georgia,"Noto Serif",serif;margin:56px 0 10px}
@@ -70,7 +74,7 @@ tr.sep td{background:none;border:none;color:var(--honig);font-size:12px;letter-s
   <td class="num"><b>–</b><div class="bar lesen"><span style="width:0.0%"></span></div><small>Cloud: nicht messbar</small></td>
   <td class="num"><b>224,1 Tsd.</b><small>54 % Denken</small></td>
   <td class="num"><b>143</b><div class="bar schreiben"><span style="width:37.3%"></span></div><small>Token/s inkl. Wartezeit</small></td>
-  <td class="num kosten"><b>10,60 $</b><small>API-Listenpreis</small></td>
+  <td class="num kosten"><b>10,60 $</b><small>≈ 9,86 € · API-Preis</small></td>
   <td class="num quali"><b>98 %</b><small>Prüfliste, 44 Punkte</small></td>
 </tr>
 <tr class="cloud">
@@ -81,7 +85,7 @@ tr.sep td{background:none;border:none;color:var(--honig);font-size:12px;letter-s
   <td class="num"><b>–</b><div class="bar lesen"><span style="width:0.0%"></span></div><small>Cloud: nicht messbar</small></td>
   <td class="num"><b>281,4 Tsd.</b><small>59 % Denken</small></td>
   <td class="num"><b>188</b><div class="bar schreiben"><span style="width:49.1%"></span></div><small>Token/s inkl. Wartezeit</small></td>
-  <td class="num kosten"><b>7,23 $</b><small>API-Listenpreis</small></td>
+  <td class="num kosten"><b>7,23 $</b><small>≈ 6,72 € · API-Preis</small></td>
   <td class="num quali"><b>99,5 %</b><small>Prüfliste, 44 Punkte</small></td>
 </tr>
 <tr class="cloud fail">
@@ -92,12 +96,16 @@ tr.sep td{background:none;border:none;color:var(--honig);font-size:12px;letter-s
   <td class="num"><b>–</b><div class="bar lesen"><span style="width:0.0%"></span></div><small>Cloud: nicht messbar</small></td>
   <td class="num"><b>640,0 Tsd.</b><small>100 % Denken</small></td>
   <td class="num"><b>226</b><div class="bar schreiben"><span style="width:59.0%"></span></div><small>Token/s inkl. Wartezeit</small></td>
-  <td class="num kosten"><b>0,35 $</b><small>API-Listenpreis</small></td>
+  <td class="num kosten"><b>0,35 $</b><small>≈ 0,33 € · API-Preis</small></td>
   <td class="num quali"><b>gescheitert</b><small>5 × 128K Denk-Token, kein Code, gestoppt</small></td>
 </tr></tbody></table>
 <div class="legende"><span><i style="background:var(--honig)"></i>lokal (eigene Hardware)</span><span><i style="background:var(--cloud)"></i>Cloud (Anthropic API)</span>
 <span>Dauer: erster Prompt bis letzte Antwort · Lesen inkl. Cache-Treffer · Schreiben inkl. Denk-Token · Cloud-Raten inkl. Netz- und Wartezeit</span></div>
 
+<h2>Kosten · <span>umgerechnet auf API-Preise</span></h2>
+<table class="kost"><thead><tr><th>Modell</th><th>Cache schreiben</th><th>Cache lesen</th><th>Ausgabe: Denken</th><th>Ausgabe: Text/Code</th><th>Summe</th></tr></thead>
+<tbody><tr class="lokal"><td class="modell"><b>Qwen4-35B-A3B (NVFP4, lokal)</b><small>läuft lokal, keine API-Kosten</small></td><td colspan="4"><small>Strom geschätzt: 0,10 kWh (450 W × 13:43 min) × 0,35 €/kWh</small></td><td class="num kosten"><b>0 $</b><small>≈ 0,04 € Strom</small></td></tr><tr class="cloud"><td class="modell"><b>Claude Opus 5.5</b><div class="stack"><span style="width:28.09%;background:#c98a3a"></span><span style="width:29.64%;background:#e9c46a"></span><span style="width:22.77%;background:#7fb7c9"></span><span style="width:19.50%;background:#f2a83b"></span><span style="width:0.00%;background:#9a8670"></span></div></td><td class="num"><b>2,98 $</b><small>372,3 Tsd. Token</small></td><td class="num"><b>3,14 $</b><small>15,71 Mio. Token</small></td><td class="num"><b>2,41 $</b><small>120,7 Tsd. Token</small></td><td class="num"><b>2,07 $</b><small>103,4 Tsd. Token</small></td><td class="num kosten"><b>10,60 $</b><small>9,86 €</small></td></tr><tr class="cloud"><td class="modell"><b>Claude Sonnet 5.5</b><div class="stack"><span style="width:15.15%;background:#c98a3a"></span><span style="width:26.49%;background:#e9c46a"></span><span style="width:15.62%;background:#7fb7c9"></span><span style="width:10.92%;background:#f2a83b"></span><span style="width:0.00%;background:#9a8670"></span></div></td><td class="num"><b>1,61 $</b><small>401,7 Tsd. Token</small></td><td class="num"><b>2,81 $</b><small>28,09 Mio. Token</small></td><td class="num"><b>1,66 $</b><small>165,6 Tsd. Token</small></td><td class="num"><b>1,16 $</b><small>115,8 Tsd. Token</small></td><td class="num kosten"><b>7,23 $</b><small>6,72 €</small></td></tr><tr class="cloud"><td class="modell"><b>Claude Haiku 5.5</b><div class="stack"><span style="width:0.30%;background:#c98a3a"></span><span style="width:0.02%;background:#e9c46a"></span><span style="width:3.02%;background:#7fb7c9"></span><span style="width:0.00%;background:#f2a83b"></span><span style="width:0.00%;background:#9a8670"></span></div></td><td class="num"><b>0,03 $</b><small>159,2 Tsd. Token</small></td><td class="num"><b>0,00 $</b><small>232,8 Tsd. Token</small></td><td class="num"><b>0,32 $</b><small>640,0 Tsd. Token</small></td><td class="num"><b>0,00 $</b><small>0,0 Tsd. Token</small></td><td class="num kosten"><b>0,35 $</b><small>0,33 €</small></td></tr><tr class="summe"><td class="modell"><b>Alle Cloud-Läufe</b></td><td colspan="4"></td><td class="num kosten"><b>18,19 $</b><small>16,91 €</small></td></tr></tbody></table>
+<div class="legende"><span><i style="background:#c98a3a"></i>Cache schreiben</span><span><i style="background:#e9c46a"></i>Cache lesen</span><span><i style="background:#7fb7c9"></i>Ausgabe: Denken</span><span><i style="background:#f2a83b"></i>Ausgabe: Text/Code</span><span>Anthropic-Listenpreise · 1 € = 1,0754 $ (EZB, 14.12.2026) · neu gelesener Input unter 0,01 $ und in der Grafik enthalten · Claude Code lief über ein Abo, die Beträge sind hypothetisch</span></div>
 <h2>Prüfpunkte · <span>Punkte je Bereich</span></h2>
 <table class="mtx"><thead><tr><th>Bereich</th><th>Qwen4-35B-A3B</th><th>Claude Opus 5.5</th><th>Claude Sonnet 5.5</th><th>Claude Haiku 5.5</th></tr></thead><tbody><tr><td class="gname"><b>A</b> Form und Rahmen<small>Gewicht ×1</small></td><td class="mx"><b>4,5<i>/5</i></b><div class="bar gp"><span style="width:90%"></span></div></td><td class="mx"><b>5<i>/5</i></b><div class="bar gp"><span style="width:100%"></span></div></td><td class="mx"><b>5<i>/5</i></b><div class="bar gp"><span style="width:100%"></span></div></td><td class="mx fail">–</td></tr><tr><td class="gname"><b>B</b> Technische Eckdaten<small>Gewicht ×3</small></td><td class="mx"><b>16,5<i>/18</i></b><div class="bar gp"><span style="width:92%"></span></div></td><td class="mx"><b>16,5<i>/18</i></b><div class="bar gp"><span style="width:92%"></span></div></td><td class="mx"><b>18<i>/18</i></b><div class="bar gp"><span style="width:100%"></span></div></td><td class="mx fail">–</td></tr><tr><td class="gname"><b>C</b> Systemlogik<small>Gewicht ×3</small></td><td class="mx"><b>21<i>/27</i></b><div class="bar gp"><span style="width:78%"></span></div></td><td class="mx"><b>27<i>/27</i></b><div class="bar gp"><span style="width:100%"></span></div></td><td class="mx"><b>27<i>/27</i></b><div class="bar gp"><span style="width:100%"></span></div></td><td class="mx fail">–</td></tr><tr><td class="gname"><b>D</b> Umwelt, Steuerung, Fail-State<small>Gewicht ×2</small></td><td class="mx"><b>18<i>/20</i></b><div class="bar gp"><span style="width:90%"></span></div></td><td class="mx"><b>20<i>/20</i></b><div class="bar gp"><span style="width:100%"></span></div></td><td class="mx"><b>20<i>/20</i></b><div class="bar gp"><span style="width:100%"></span></div></td><td class="mx fail">–</td></tr><tr><td class="gname"><b>E</b> Stufe 3 und Optik<small>Gewicht ×1</small></td><td class="mx"><b>5,5<i>/6</i></b><div class="bar gp"><span style="width:92%"></span></div></td><td class="mx"><b>5,5<i>/6</i></b><div class="bar gp"><span style="width:92%"></span></div></td><td class="mx"><b>5,5<i>/6</i></b><div class="bar gp"><span style="width:92%"></span></div></td><td class="mx fail">–</td></tr><tr><td class="gname"><b>F</b> Selbstprüfung<small>Gewicht ×3</small></td><td class="mx"><b>22,5<i>/24</i></b><div class="bar gp"><span style="width:94%"></span></div></td><td class="mx"><b>24<i>/24</i></b><div class="bar gp"><span style="width:100%"></span></div></td><td class="mx"><b>24<i>/24</i></b><div class="bar gp"><span style="width:100%"></span></div></td><td class="mx fail">–</td></tr></tbody></table>
 <h2>Alle 44 Prüfpunkte</h2>

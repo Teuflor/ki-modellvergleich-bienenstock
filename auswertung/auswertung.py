@@ -34,6 +34,26 @@ def kosten(modell, u):
     return (u["in"] * p["in"] + u["cw5"] * p["in"] * 1.25 + u["cw1h"] * p["in"] * 2
             + u["cr"] * p["cr"] + u["out"] * p["out"]) / 1e6
 
+# EZB-Referenzkurs vom 14.12.2026: 1 EUR = 1,0754 USD
+USD_JE_EUR = 1.0754
+KURS_DATUM = "14.12.2026"
+# Stromschätzung lokal: mittlere Systemleistung unter Last und Strompreis (Annahmen)
+LOKAL_KW = 0.45
+STROM_EUR_KWH = 0.35
+
+def kosten_detail(modell, u):
+    p = PREISE.get(modell)
+    if not p:
+        return None
+    prompt = u["in"] + u["cw5"] + u["cw1h"] + u["cr"]
+    if "gross" in p and prompt > p["gross"]["ab"]:
+        p = p["gross"]
+    return {"in": u["in"] * p["in"] / 1e6,
+            "cw": (u["cw5"] * 1.25 + u["cw1h"] * 2) * p["in"] / 1e6,
+            "cr": u["cr"] * p["cr"] / 1e6,
+            "denk": u["denk"] * p["out"] / 1e6,
+            "text": (u["out"] - u["denk"]) * p["out"] / 1e6}
+
 def claude_lauf(cfg):
     zeilen = [json.loads(l) for l in open(Path(cfg["datei"]).expanduser())]
     calls, last_nonassist, start, ende = {}, None, None, None
@@ -51,6 +71,7 @@ def claude_lauf(cfg):
             last_nonassist = ts(d["timestamp"])
     agg = {"in": 0, "cw5": 0, "cw1h": 0, "cr": 0, "out": 0, "denk": 0}
     eur = 0.0
+    kd = {"in": 0.0, "cw": 0.0, "cr": 0.0, "denk": 0.0, "text": 0.0}
     raten, modellzeit = [], 0.0
     for c in calls.values():
         u = c["usage"]
@@ -64,6 +85,8 @@ def claude_lauf(cfg):
         for k in agg:
             agg[k] += x[k]
         eur += kosten(c["model"], x) or 0
+        for k, v in (kosten_detail(c["model"], x) or {}).items():
+            kd[k] += v
         if c["t0"] is not None:
             dt = c["t1"] - c["t0"]
             if dt > 0:
@@ -78,7 +101,9 @@ def claude_lauf(cfg):
         "prefill_max": None,  # bei Cloud-APIs nicht getrennt messbar
         "decode_max": max(raten) if raten else None,
         "decode_median": sorted(raten)[len(raten) // 2] if raten else None,
-        "kosten_usd": eur,
+        "kosten_usd": eur, "kd": kd,
+        "tok_detail": {"in": agg["in"], "cw": agg["cw5"] + agg["cw1h"], "cr": agg["cr"],
+                       "denk": agg["denk"], "text": agg["out"] - agg["denk"]},
     }
 
 def pi_lauf(cfg):
@@ -145,7 +170,7 @@ def html_tabelle(rows, out, vorlaeufig=False, extra=""):
         lokal = r["engine"].lower().startswith("basalt")
         cache_pct = 100 * r["cache"] / r["gelesen"] if r["gelesen"] else 0
         denk_pct = 100 * r["denk"] / r["geschrieben"] if r["geschrieben"] else 0
-        kosten = '<b>0 $</b><small>lokal · nur Strom</small>' if lokal else f'<b>{r["kosten_usd"]:.2f} $</b><small>API-Listenpreis</small>'.replace('.', ',', 1)
+        kosten = '<b>0 $</b><small>lokal · nur Strom</small>' if lokal else (f'<b>{r["kosten_usd"]:.2f} $</b>'.replace('.', ',') + f'<small>≈ {r["kosten_usd"] / USD_JE_EUR:.2f} € · API-Preis</small>'.replace('.', ','))
         trs.append(f"""
 <tr class="{'lokal' if lokal else 'cloud'}{' fail' if not r["qualitaet"] else ''}">
   <td class="modell"><b>{H.escape(r["modell"])}</b><small>{H.escape(r["agent"])} · {H.escape(r["engine"])}</small></td>
@@ -189,6 +214,10 @@ tr.fail td{{background:rgba(232,115,90,.05)}}
 .bar.zeit span{{background:#c98a3a}}.bar.lesen span{{background:var(--wachs)}}.bar.schreiben span{{background:var(--honig)}}
 .legende{{display:flex;gap:22px;color:var(--mute);font-size:12.5px;margin-top:18px;flex-wrap:wrap}}
 .mtx{{border-spacing:0 4px;margin-top:4px}}
+.stack{{display:flex;height:8px;border-radius:3px;overflow:hidden;margin-top:8px;background:rgba(255,255,255,.06);width:260px}}
+.stack span{{display:block;height:100%}}
+tr.summe td{{background:none;border-left:none!important;border-right:none}}
+tr.summe td.kosten b{{font-size:22px}}
 .mtx td{{padding:7px 12px}}
 .mtx th{{padding:0 12px 4px}}
 h2{{font:700 26px/1.1 Georgia,"Noto Serif",serif;margin:56px 0 10px}}
@@ -314,6 +343,54 @@ def html_matrix(rows, gruppen, punkte):
 <p class="sub">✅ erfüllt · 🟡 teilweise · ❌ fehlt/falsch · ➖ weggelassen und gemeldet · – kein Ergebnis</p>
 <table class="mtx voll"><thead><tr><th>ID</th><th>Anforderung</th>{kopf}</tr></thead><tbody>{''.join(zeilen)}</tbody></table>"""
 
+def kosten_md(rows):
+    def d(x): return f"{x:.2f} $".replace(".", ",")
+    def e(x): return f"{x / USD_JE_EUR:.2f} €".replace(".", ",")
+    def t(n): return tok(n)
+    md = ["| Modell | Input neu | Cache schreiben | Cache lesen | Ausgabe: Denken | Ausgabe: Text/Code | **Summe USD** | **Summe EUR** |",
+          "|---|---|---|---|---|---|---|---|"]
+    summe = 0.0
+    for r in rows:
+        if r.get("kd"):
+            k, td = r["kd"], r["tok_detail"]
+            ges = sum(k.values()); summe += ges
+            md.append(f"| **{r['modell']}** | {d(k['in'])}<br><sub>{t(td['in'])}</sub> | {d(k['cw'])}<br><sub>{t(td['cw'])}</sub> "
+                      f"| {d(k['cr'])}<br><sub>{t(td['cr'])}</sub> | {d(k['denk'])}<br><sub>{t(td['denk'])}</sub> "
+                      f"| {d(k['text'])}<br><sub>{t(td['text'])}</sub> | **{d(ges)}** | **{e(ges)}** |")
+        else:
+            h = (r["dauer_s"] or 0) / 3600
+            kwh = h * LOKAL_KW
+            md.append(f"| **{r['modell']}** | – | – | – | – | – | 0 $ (lokal) | ≈ {kwh * STROM_EUR_KWH:.2f} € Strom".replace(".", ",", 1) + " |")
+    md.append(f"| **Alle Cloud-Läufe** | | | | | | **{d(summe)}** | **{e(summe)}** |")
+    return "\n".join(md), summe
+
+def html_kosten(rows, summe):
+    import html as H
+    def d(x): return f"{x:.2f} $".replace(".", ",")
+    def e(x): return f"{x / USD_JE_EUR:.2f} €".replace(".", ",")
+    maxk = max((sum(r["kd"].values()) for r in rows if r.get("kd")), default=1) or 1
+    farben = {"cw": "#c98a3a", "cr": "#e9c46a", "denk": "#7fb7c9", "text": "#f2a83b", "in": "#9a8670"}
+    trs = []
+    for r in rows:
+        if r.get("kd"):
+            k, td = r["kd"], r["tok_detail"]; ges = sum(k.values())
+            seg = "".join(f'<span style="width:{100 * k[x] / maxk:.2f}%;background:{farben[x]}"></span>' for x in ("cw", "cr", "denk", "text", "in"))
+            zellen = "".join(f'<td class="num"><b>{d(k[x])}</b><small>{tok(td[x])} Token</small></td>' for x in ("cw", "cr", "denk", "text"))
+            trs.append(f'<tr class="cloud"><td class="modell"><b>{H.escape(r["modell"])}</b><div class="stack">{seg}</div></td>{zellen}'
+                       f'<td class="num kosten"><b>{d(ges)}</b><small>{e(ges)}</small></td></tr>')
+        else:
+            kwh = (r["dauer_s"] or 0) / 3600 * LOKAL_KW
+            trs.append(f'<tr class="lokal"><td class="modell"><b>{H.escape(r["modell"])}</b><small>läuft lokal, keine API-Kosten</small></td>'
+                       f'<td colspan="4"><small>Strom geschätzt: {kwh:.2f} kWh ({LOKAL_KW * 1000:.0f} W × {mmss(r["dauer_s"])}) × {STROM_EUR_KWH:.2f} €/kWh</small></td>'.replace(".", ",")
+                       + f'<td class="num kosten"><b>0 $</b><small>≈ {kwh * STROM_EUR_KWH:.2f} € Strom</small></td></tr>'.replace("0.", "0,"))
+    trs.append(f'<tr class="summe"><td class="modell"><b>Alle Cloud-Läufe</b></td><td colspan="4"></td><td class="num kosten"><b>{d(summe)}</b><small>{e(summe)}</small></td></tr>')
+    leg = "".join(f'<span><i style="background:{farben[x]}"></i>{n}</span>' for x, n in (("cw", "Cache schreiben"), ("cr", "Cache lesen"), ("denk", "Ausgabe: Denken"), ("text", "Ausgabe: Text/Code")))
+    return f"""
+<h2>Kosten · <span>umgerechnet auf API-Preise</span></h2>
+<table class="kost"><thead><tr><th>Modell</th><th>Cache schreiben</th><th>Cache lesen</th><th>Ausgabe: Denken</th><th>Ausgabe: Text/Code</th><th>Summe</th></tr></thead>
+<tbody>{''.join(trs)}</tbody></table>
+<div class="legende">{leg}<span>Anthropic-Listenpreise · 1 € = {str(USD_JE_EUR).replace('.', ',')} $ (EZB, {KURS_DATUM}) · neu gelesener Input unter 0,01 $ und in der Grafik enthalten · Claude Code lief über ein Abo, die Beträge sind hypothetisch</span></div>"""
+
 def main():
     laeufe = json.load(open(sys.argv[1]))
     out_dir = Path(sys.argv[1]).resolve().parent
@@ -358,8 +435,24 @@ def main():
         if a in t and b in t:
             t = t.split(a)[0] + a + "\n" + md_pruef + "\n" + b + t.split(b)[1]
             readme.write_text(t)
+    md_kosten, summe = kosten_md(rows)
+    (out_dir / "kosten.md").write_text(md_kosten + "\n")
+    if readme.exists():
+        t = readme.read_text()
+        a, b = "<!-- KOSTEN START -->", "<!-- KOSTEN END -->"
+        if a in t and b in t:
+            fertig = [r for r in rows if r.get("kd") and r["qualitaet"]]
+            je = " · ".join(r['modell'] + ": " + f"{r['kosten_usd'] / float(r['qualitaet'].split()[0].replace(',', '.')):.3f} $".replace(".", ",") + " je Prozentpunkt Prompt-Erfüllung" for r in fertig)
+            text = (md_kosten + f"\n\nAlle Preise: Anthropic-API-Listenpreise (siehe Messmethode), umgerechnet mit dem EZB-Referenzkurs vom {KURS_DATUM} (1 € = {str(USD_JE_EUR).replace('.', ',')} $). "
+                    "Den größten Posten machen bei Opus und Sonnet **Cache-Lesen und Cache-Schreiben** aus: Der Agent schickt bei jedem Schritt den ganzen Verlauf, "
+                    "Cache-Treffer sind zwar 20-mal billiger als neuer Input, summieren sich aber auf 16 bzw. 28 Mio. Token. "
+                    "Haiku hat 0,35 $ ausschließlich für Denk-Token ausgegeben, ohne Ergebnis. "
+                    f"Lokal mit Qwen4 entstehen keine API-Kosten; der Strom ist geschätzt ({LOKAL_KW * 1000:.0f} W Systemleistung, {str(STROM_EUR_KWH).replace('.', ',')} €/kWh).\n\n"
+                    f"Preis-Leistung: {je}.")
+            t = t.split(a)[0] + a + "\n" + text + "\n" + b + t.split(b)[1]
+            readme.write_text(t)
     html_tabelle(rows, root / "praesentation.html", vorlaeufig="--vorlaeufig" in sys.argv,
-                 extra=html_matrix(rows, gruppen, punkte))
+                 extra=html_kosten(rows, summe) + html_matrix(rows, gruppen, punkte))
     print("\n".join(md))
 
 if __name__ == "__main__":
