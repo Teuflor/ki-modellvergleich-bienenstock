@@ -132,7 +132,7 @@ def tok(n):
 def rate(x):
     return "–" if x is None else f"{x:,.0f}".replace(",", ".")
 
-def html_tabelle(rows, out, vorlaeufig=False):
+def html_tabelle(rows, out, vorlaeufig=False, extra=""):
     import html as H
     maxdauer = max((r["dauer_s"] or 0) for r in rows) or 1
     def bar(v, m, cls):
@@ -156,7 +156,7 @@ def html_tabelle(rows, out, vorlaeufig=False):
   <td class="num"><b>{tok(r["geschrieben"])}</b><small>{denk_pct:.0f} % Denken</small></td>
   <td class="num"><b>{rate(r["decode_max"])}</b>{bar(r["decode_max"], maxdec, "schreiben")}<small>Token/s{'' if lokal else ' inkl. Wartezeit'}</small></td>
   <td class="num kosten">{kosten}</td>
-  <td class="num quali"><b>{H.escape(r["qualitaet"] or "gescheitert")}</b><small>{H.escape(r["status"].replace("gescheitert – ", "") if r["status"] else "Prüfliste, 45 Punkte")}</small></td>
+  <td class="num quali"><b>{H.escape(r["qualitaet"] or "gescheitert")}</b><small>{H.escape(r["status"].replace("gescheitert – ", "") if r["status"] else "Prüfliste, 44 Punkte")}</small></td>
 </tr>""")
     hinweis = '<p class="vorl">Vorläufig – Läufe noch nicht abgeschlossen</p>' if vorlaeufig else ''
     doc = f"""<!DOCTYPE html>
@@ -188,6 +188,20 @@ tr.fail td{{background:rgba(232,115,90,.05)}}
 .bar span{{display:block;height:100%;border-radius:3px}}
 .bar.zeit span{{background:#c98a3a}}.bar.lesen span{{background:var(--wachs)}}.bar.schreiben span{{background:var(--honig)}}
 .legende{{display:flex;gap:22px;color:var(--mute);font-size:12.5px;margin-top:18px;flex-wrap:wrap}}
+.mtx{{border-spacing:0 4px;margin-top:4px}}
+.mtx td{{padding:7px 12px}}
+.mtx th{{padding:0 12px 4px}}
+h2{{font:700 26px/1.1 Georgia,"Noto Serif",serif;margin:56px 0 10px}}
+h2 span{{color:var(--honig)}}
+td.gname b{{display:inline;color:var(--honig);margin-right:6px}}
+td.mx b{{font-size:16px}} td.mx b i{{font-style:normal;color:var(--mute);font-weight:400;font-size:12px}}
+td.mx.fail{{color:#e8735a}}
+.bar.gp span{{background:#9fd88a}}
+.voll td{{padding:4px 12px;font-size:13.5px}}
+.voll td.pid{{color:var(--honig);font-weight:650;width:48px}}
+.voll td.sym{{text-align:center;width:150px;font-size:16px}}
+.voll th{{text-align:left}}
+tr.sep td{{background:none;border:none;color:var(--honig);font-size:12px;letter-spacing:.08em;text-transform:uppercase;padding:14px 12px 2px}}
 .legende i{{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}}
 </style></head><body>
 <h1>Bienenstock-Simulation · <span>Modellvergleich</span></h1>
@@ -200,8 +214,105 @@ tr.fail td{{background:rgba(232,115,90,.05)}}
 </thead><tbody>{''.join(trs)}</tbody></table>
 <div class="legende"><span><i style="background:var(--honig)"></i>lokal (eigene Hardware)</span><span><i style="background:var(--cloud)"></i>Cloud (Anthropic API)</span>
 <span>Dauer: erster Prompt bis letzte Antwort · Lesen inkl. Cache-Treffer · Schreiben inkl. Denk-Token · Cloud-Raten inkl. Netz- und Wartezeit</span></div>
+{extra}
 </body></html>"""
     out.write_text(doc)
+
+SYM = {"✅": 1.0, "🟡": 0.5, "❌": 0.0, "➖": 0.5}
+
+def pruefliste(root):
+    import re
+    gruppen, punkte, aktuelle = [], [], None
+    for line in (root / "bewertung" / "pruefliste.md").read_text().splitlines():
+        g = re.match(r"^## ([A-F]) · (.+?) \(Gewicht (\d)\)", line)
+        if g:
+            aktuelle = (g.group(1), g.group(2), int(g.group(3))); gruppen.append(aktuelle); continue
+        p = re.match(r"^\| ([A-F]\d+) \| (.+?) \|$", line)
+        if p and aktuelle:
+            punkte.append((p.group(1), p.group(2), aktuelle[0]))
+    return gruppen, punkte
+
+def urteile(datei):
+    import re
+    got = {}
+    if datei and datei.exists():
+        for line in datei.read_text().splitlines():
+            m = re.match(r"^\|\s*\**([A-F]\d+)\**\s*\|[^|]*\|\s*(✅|🟡|❌|➖)", line)
+            if m:
+                got[m.group(1)] = m.group(2)
+    return got
+
+def pruefmatrix(rows, root):
+    gruppen, punkte = pruefliste(root)
+    gewicht = {g[0]: g[2] for g in gruppen}
+    for r in rows:
+        r["urteile"] = urteile(root / "bewertung" / r["bewertung"]) if r.get("bewertung") else {}
+        r["gruppen"] = {}
+        for g, name, w in gruppen:
+            ids = [p[0] for p in punkte if p[2] == g]
+            maxp = len(ids) * w
+            erreicht = sum(SYM.get(r["urteile"].get(i), 0) for i in ids) * w if r["urteile"] else None
+            r["gruppen"][g] = (erreicht, maxp)
+    namen = [r["modell"].split(" (")[0] for r in rows]
+    md = ["### Punkte je Bereich", "",
+          "| Bereich | Gewicht | " + " | ".join(namen) + " |",
+          "|---|---|" + "---|" * len(rows)]
+    def zahl(x):
+        return ("%g" % x).replace(".", ",")
+    for g, name, w in gruppen:
+        zellen = []
+        for r in rows:
+            e, mx = r["gruppen"][g]
+            zellen.append("–" if e is None else f"{zahl(e)} / {mx}")
+        md.append(f"| **{g}** {name} | ×{w} | " + " | ".join(zellen) + " |")
+    ges = []
+    for r in rows:
+        if r["urteile"]:
+            e = sum(v[0] for v in r["gruppen"].values()); mx = sum(v[1] for v in r["gruppen"].values())
+            ges.append(f"**{zahl(e)} / {mx}**")
+        else:
+            ges.append("**gescheitert**")
+    md.append("| **Gesamt** | | " + " | ".join(ges) + " |")
+    md += ["", "### Alle Prüfpunkte", "",
+           "✅ erfüllt · 🟡 teilweise · ❌ fehlt/falsch · ➖ weggelassen und gemeldet · – kein Ergebnis", "",
+           "| ID | Anforderung | " + " | ".join(namen) + " |",
+           "|---|---|" + "---|" * len(rows)]
+    for pid, text, g in punkte:
+        md.append(f"| {pid} | {text} | " + " | ".join(r["urteile"].get(pid, "–") for r in rows) + " |")
+    return gruppen, punkte, "\n".join(md)
+
+def html_matrix(rows, gruppen, punkte):
+    import html as H
+    namen = [H.escape(r["modell"].split(" (")[0]) for r in rows]
+    kopf = "".join(f"<th>{n}</th>" for n in namen)
+    def zahl(x):
+        return ("%g" % x).replace(".", ",")
+    grp = []
+    for g, name, w in gruppen:
+        zellen = []
+        for r in rows:
+            e, mx = r["gruppen"][g]
+            if e is None:
+                zellen.append('<td class="mx fail">–</td>')
+            else:
+                pct = 100 * e / mx
+                zellen.append(f'<td class="mx"><b>{zahl(e)}<i>/{mx}</i></b><div class="bar gp"><span style="width:{pct:.0f}%"></span></div></td>')
+        grp.append(f'<tr><td class="gname"><b>{g}</b> {H.escape(name)}<small>Gewicht ×{w}</small></td>{"".join(zellen)}</tr>')
+    zeilen = []
+    letzte = None
+    for pid, text, g in punkte:
+        if g != letzte:
+            gname = next(x[1] for x in gruppen if x[0] == g)
+            zeilen.append(f'<tr class="sep"><td colspan="{2 + len(rows)}">{g} · {H.escape(gname)}</td></tr>')
+            letzte = g
+        z = "".join(f'<td class="sym">{r["urteile"].get(pid, "–")}</td>' for r in rows)
+        zeilen.append(f'<tr><td class="pid">{pid}</td><td class="ptxt">{H.escape(text.replace("`", ""))}</td>{z}</tr>')
+    return f"""
+<h2>Prüfpunkte · <span>Punkte je Bereich</span></h2>
+<table class="mtx"><thead><tr><th>Bereich</th>{kopf}</tr></thead><tbody>{''.join(grp)}</tbody></table>
+<h2>Alle 44 Prüfpunkte</h2>
+<p class="sub">✅ erfüllt · 🟡 teilweise · ❌ fehlt/falsch · ➖ weggelassen und gemeldet · – kein Ergebnis</p>
+<table class="mtx voll"><thead><tr><th>ID</th><th>Anforderung</th>{kopf}</tr></thead><tbody>{''.join(zeilen)}</tbody></table>"""
 
 def main():
     laeufe = json.load(open(sys.argv[1]))
@@ -212,6 +323,7 @@ def main():
         r.update({k: l[k] for k in ("name", "modell", "agent", "engine", "gpu", "denken", "datei_ergebnis")})
         r["qualitaet"] = l.get("qualitaet", "")
         r["status"] = l.get("status", "")
+        r["bewertung"] = l.get("bewertung", "")
         rows.append(r)
 
     felder = ["name", "modell", "agent", "engine", "gpu", "denken", "aufrufe", "dauer_s", "modellzeit_s",
@@ -236,7 +348,18 @@ def main():
                       sch=tok(r["geschrieben"]), dk=tok(r["denk"]), dec=rate(r["decode_max"]),
                       k="0 $ (lokal)" if r["engine"].lower().startswith("basalt") else f"{r['kosten_usd']:.2f} $".replace('.', ',')))
     (out_dir / "tabelle.md").write_text("\n".join(md) + "\n")
-    html_tabelle(rows, out_dir.parent / "praesentation.html", vorlaeufig="--vorlaeufig" in sys.argv)
+    root = out_dir.parent
+    gruppen, punkte, md_pruef = pruefmatrix(rows, root)
+    (out_dir / "pruefpunkte.md").write_text(md_pruef + "\n")
+    readme = root / "README.md"
+    if readme.exists():
+        t = readme.read_text()
+        a, b = "<!-- PRUEF START -->", "<!-- PRUEF END -->"
+        if a in t and b in t:
+            t = t.split(a)[0] + a + "\n" + md_pruef + "\n" + b + t.split(b)[1]
+            readme.write_text(t)
+    html_tabelle(rows, root / "praesentation.html", vorlaeufig="--vorlaeufig" in sys.argv,
+                 extra=html_matrix(rows, gruppen, punkte))
     print("\n".join(md))
 
 if __name__ == "__main__":

@@ -9,7 +9,8 @@
   "gpu": "RTX 5080 16 GB",
   "denken": "high",
   "datei_ergebnis": "bienenstock_qwen4-35b-a3b_pi_basalt_rtx5080.html",
-  "qualitaet": "88 %"
+  "qualitaet": "88 %",
+  "bewertung": "qwen4-35b-a3b.md"
  },
  {
   "name": "opus",
@@ -21,7 +22,8 @@
   "gpu": "– (Cloud)",
   "denken": "high",
   "datei_ergebnis": "bienenstock_claude-opus-5-5_claude-code.html",
-  "qualitaet": "98 %"
+  "qualitaet": "98 %",
+  "bewertung": "claude-opus-5-5.md"
  },
  {
   "name": "sonnet",
@@ -33,7 +35,8 @@
   "gpu": "– (Cloud)",
   "denken": "high",
   "datei_ergebnis": "bienenstock_claude-sonnet-5-5_claude-code.html",
-  "qualitaet": "99,5 %"
+  "qualitaet": "99,5 %",
+  "bewertung": "claude-sonnet-5-5.md"
  },
  {
   "name": "haiku",
@@ -46,6 +49,7 @@
   "denken": "high",
   "datei_ergebnis": "",
   "qualitaet": "",
-  "status": "gescheitert – 5 × 128K Denk-Token, kein Code, gestoppt"
+  "status": "gescheitert – 5 × 128K Denk-Token, kein Code, gestoppt",
+  "bewertung": ""
  }
 ]
