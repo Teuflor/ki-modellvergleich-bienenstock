@@ -61,3 +61,7 @@ Als der koordinierende Agent (**Claude Opus 5.5**) beim anschließenden Ergänze
 > *„Die Zweitprüfung kommt zu dem Schluss, dass die Rangfolge stimmt und Qwens Mängel echt sind. Sonnet und Opus sieht sie aber um etwa 2 bis 4 Prozentpunkte zu mild bewertet, und das deckt sich mit meinem eigenen Eindruck. Wenn du willst, kann ich die betroffenen Punkte nach ihren Hinweisen nachjustieren.“*
 
 Opus 5.5 hätte die betroffenen Punkte daraufhin also berichtigt. Die korrigierten Werte (`88,5 % / 96,5 % / 96,5 %`) wurden anschließend konsistent in die Einzelbewertungen, die `README.md` und die `praesentation.html` übernommen; die ursprünglichen Werte bleiben dort jeweils transparent dokumentiert.
+
+### Weiterer Befund: Erst auf Nachfrage ergänzte API-Kostenzusammenfassung
+
+Obwohl bereits im ursprünglichen Auftrag verlangt war, die hypothetischen API-Kosten der Cloud-Modelle zusammenzufassen, enthielt die erste Fassung von `README.md` und `praesentation.html` (Commit `f260270`) lediglich den Einzelwert in der Haupttabelle – ohne die angeforderte Kostenzusammenfassung. Erst nach einer erneuten, expliziten Erinnerung des Nutzers (*„und es fehlt die kostenzusammenfassung die ich wollte (umgerechnet falls über api )“*) reichte Opus 5.5 die Aufschlüsselung nach Token-Art, USD/EUR und Gesamtsumme (`18,19 $ / 16,91 €`) nach (Commit `825e8f4`).

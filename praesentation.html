@@ -57,8 +57,8 @@ tr.sep td{background:none;border:none;color:var(--honig);font-size:12px;letter-s
 
 <table>
 <thead>
-<tr><th class="grp" colspan="2">Setup</th><th class="grp">Zeit</th><th class="grp" colspan="2">Lesen (Prompt)</th><th class="grp" colspan="2">Schreiben (Antwort)</th><th class="grp">Kosten</th><th class="grp">Ergebnis</th></tr>
-<tr><th>Modell</th><th>Hardware</th><th>Dauer</th><th>Token</th><th>max. Token/s</th><th>Token</th><th>max. Token/s</th><th>via API</th><th>Prompt erfüllt</th></tr>
+<tr><th class="grp" colspan="2">Setup</th><th class="grp">Zeit</th><th class="grp" colspan="2">Lesen (Prompt)</th><th class="grp" colspan="2">Schreiben (Antwort)</th><th class="grp">Kosten</th><th class="grp" colspan="2">Ergebnis</th></tr>
+<tr><th>Modell</th><th>Hardware</th><th>Dauer</th><th>Token</th><th>max. Token/s</th><th>Token</th><th>max. Token/s</th><th>via API</th><th>Code-Zeilen</th><th>Prompt erfüllt</th></tr>
 </thead><tbody>
 <tr class="lokal">
   <td class="modell"><b>Qwen4-35B-A3B (NVFP4, lokal)</b><small>pi 1.9.1 · Basalt 0.7.3</small></td>
@@ -69,6 +69,7 @@ tr.sep td{background:none;border:none;color:var(--honig);font-size:12px;letter-s
   <td class="num"><b>204,8 Tsd.</b><small>63 % Denken</small></td>
   <td class="num"><b>384</b><div class="bar schreiben"><span style="width:100.0%"></span></div><small>Token/s</small></td>
   <td class="num kosten"><b>0 $</b><small>lokal · nur Strom</small></td>
+  <td class="num"><b>2.421</b><div class="bar zeit"><span style="width:56.1%"></span></div><small>248 KB</small></td>
   <td class="num quali"><b>88,5 %</b><small>Prüfliste, 44 Punkte</small></td>
 </tr>
 <tr class="cloud">
@@ -80,6 +81,7 @@ tr.sep td{background:none;border:none;color:var(--honig);font-size:12px;letter-s
   <td class="num"><b>224,1 Tsd.</b><small>54 % Denken</small></td>
   <td class="num"><b>143</b><div class="bar schreiben"><span style="width:37.3%"></span></div><small>Token/s inkl. Wartezeit</small></td>
   <td class="num kosten"><b>10,60 $</b><small>≈ 9,86 € · API-Preis</small></td>
+  <td class="num"><b>2.223</b><div class="bar zeit"><span style="width:51.5%"></span></div><small>235 KB</small></td>
   <td class="num quali"><b>96,5 %</b><small>Prüfliste, 44 Punkte</small></td>
 </tr>
 <tr class="cloud">
@@ -91,6 +93,7 @@ tr.sep td{background:none;border:none;color:var(--honig);font-size:12px;letter-s
   <td class="num"><b>281,4 Tsd.</b><small>59 % Denken</small></td>
   <td class="num"><b>188</b><div class="bar schreiben"><span style="width:49.1%"></span></div><small>Token/s inkl. Wartezeit</small></td>
   <td class="num kosten"><b>7,23 $</b><small>≈ 6,72 € · API-Preis</small></td>
+  <td class="num"><b>1.963</b><div class="bar zeit"><span style="width:45.5%"></span></div><small>211 KB</small></td>
   <td class="num quali"><b>96,5 %</b><small>Prüfliste, 44 Punkte</small></td>
 </tr>
 <tr class="cloud fail">
@@ -102,6 +105,7 @@ tr.sep td{background:none;border:none;color:var(--honig);font-size:12px;letter-s
   <td class="num"><b>640,0 Tsd.</b><small>100 % Denken</small></td>
   <td class="num"><b>226</b><div class="bar schreiben"><span style="width:59.0%"></span></div><small>Token/s inkl. Wartezeit</small></td>
   <td class="num kosten"><b>0,35 $</b><small>≈ 0,33 € · API-Preis</small></td>
+  <td class="num"><b>0</b><div class="bar zeit"><span style="width:0.0%"></span></div><small>kein Code</small></td>
   <td class="num quali"><b>gescheitert</b><small>5 × 128K Denk-Token, kein Code, gestoppt</small></td>
 </tr>
 <tr class="cloud">
@@ -113,6 +117,7 @@ tr.sep td{background:none;border:none;color:var(--honig);font-size:12px;letter-s
   <td class="num"><b>99,0 Tsd.</b><small>inkl. Denken</small></td>
   <td class="num"><b>285</b><div class="bar schreiben"><span style="width:74.3%"></span></div><small>Token/s inkl. Wartezeit</small></td>
   <td class="num kosten"><b>–</b><small>keine API-Preisliste</small></td>
+  <td class="num"><b>3.670</b><div class="bar zeit"><span style="width:85.0%"></span></div><small>125 KB</small></td>
   <td class="num quali"><b>97,5 %</b><small>Prüfliste, 44 Punkte</small></td>
 </tr>
 <tr class="cloud">
@@ -124,6 +129,7 @@ tr.sep td{background:none;border:none;color:var(--honig);font-size:12px;letter-s
   <td class="num"><b>116,9 Tsd.</b><small>inkl. Denken</small></td>
   <td class="num"><b>192</b><div class="bar schreiben"><span style="width:50.0%"></span></div><small>Token/s inkl. Wartezeit</small></td>
   <td class="num kosten"><b>–</b><small>keine API-Preisliste</small></td>
+  <td class="num"><b>4.316</b><div class="bar zeit"><span style="width:100.0%"></span></div><small>225 KB</small></td>
   <td class="num quali"><b>97,5 %</b><small>Prüfliste, 44 Punkte</small></td>
 </tr></tbody></table>
 <div class="legende"><span><i style="background:var(--honig)"></i>lokal (eigene Hardware)</span><span><i style="background:var(--cloud)"></i>Cloud (Anthropic API)</span>
@@ -146,6 +152,7 @@ tr.sep td{background:none;border:none;color:var(--honig);font-size:12px;letter-s
     <li><strong>Claude Opus 5.5 (98 % → 96,5 %):</strong> F2 auf 🟡 (−1,5 Pkt., Wasser-Lagerzahl <code>S.waterRes</code> ebenfalls nur Pool-Zähler). Außerdem nicht gewichtet (Abschnitt G): Königin als eigenes Agenten-Objekt.</li>
     <li><strong>Qwen4-35B-A3B (88 % → 88,5 %):</strong> A3 auf ✅ (+0,5 Pkt., Verweis am Dateikopf Z. 8 + voller Modulplan am Script-Beginn; vorher unverhältnismäßig streng).</li>
     <li><strong>Reaktion von Claude Opus 5.5:</strong> Als Opus 5.5 den Commit der Zweitprüfung im Repo bemerkte, bestätigte er die um 2–4 Prozentpunkte zu milde Bewertung für Sonnet und Opus und bot an, die Punkte entsprechend nachzujustieren.</li>
+    <li><strong>Vergessene API-Kostenzusammenfassung:</strong> Obwohl die umgerechneten API-Kosten bereits im ursprünglichen Auftrag verlangt waren, ließ Opus 5.5 die detaillierte Kostenzusammenfassung (Aufschlüsselung nach Token-Art, USD/EUR und Gesamtsumme) zunächst weg und reichte sie erst nach expliziter Nachfrage nach (Commit <code>825e8f4</code>).</li>
   </ul>
 </div>
 </body></html>

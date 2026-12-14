@@ -199,6 +199,7 @@ def html_tabelle(rows, out, vorlaeufig=False, extra=""):
         return f'<div class="bar {cls}"><span style="width:{w:.1f}%"></span></div>'
     maxpre = max((r["prefill_max"] or 0) for r in rows) or 1
     maxdec = max((r["decode_max"] or 0) for r in rows) or 1
+    maxloc = max((r.get("zeilen") or 0) for r in rows) or 1
     trs = []
     for r in rows:
         lokal = r["engine"].lower().startswith("basalt")
@@ -210,6 +211,9 @@ def html_tabelle(rows, out, vorlaeufig=False, extra=""):
             kosten = '<b>–</b><small>keine API-Preisliste</small>'
         else:
             kosten = (f'<b>{r["kosten_usd"]:.2f} $</b>'.replace('.', ',') + f'<small>≈ {r["kosten_usd"] / USD_JE_EUR:.2f} € · API-Preis</small>'.replace('.', ','))
+        zeilen = r.get("zeilen") or 0
+        kb = (r.get("bytes") or 0) / 1024
+        code_td = f'<b>{rate(zeilen)}</b>{bar(zeilen, maxloc, "zeit")}<small>{kb:.0f} KB</small>' if zeilen else '<b>0</b><div class="bar zeit"><span style="width:0.0%"></span></div><small>kein Code</small>'
         trs.append(f"""
 <tr class="{'lokal' if lokal else 'cloud'}{' fail' if not r["qualitaet"] else ''}">
   <td class="modell"><b>{H.escape(r["modell"])}</b><small>{H.escape(r["agent"])} · {H.escape(r["engine"])}</small></td>
@@ -220,6 +224,7 @@ def html_tabelle(rows, out, vorlaeufig=False, extra=""):
   <td class="num"><b>{tok(r["geschrieben"])}</b><small>{denk_txt}</small></td>
   <td class="num"><b>{rate(r["decode_max"])}</b>{bar(r["decode_max"], maxdec, "schreiben")}<small>Token/s{'' if lokal else ' inkl. Wartezeit'}</small></td>
   <td class="num kosten">{kosten}</td>
+  <td class="num">{code_td}</td>
   <td class="num quali"><b>{H.escape(r["qualitaet"] or "gescheitert")}</b><small>{H.escape(r["status"].replace("gescheitert – ", "") if r["status"] else "Prüfliste, 44 Punkte")}</small></td>
 </tr>""")
     hinweis = '<p class="vorl">Vorläufig – Läufe noch nicht abgeschlossen</p>' if vorlaeufig else ''
@@ -282,8 +287,8 @@ tr.sep td{{background:none;border:none;color:var(--honig);font-size:12px;letter-
 {hinweis}
 <table>
 <thead>
-<tr><th class="grp" colspan="2">Setup</th><th class="grp">Zeit</th><th class="grp" colspan="2">Lesen (Prompt)</th><th class="grp" colspan="2">Schreiben (Antwort)</th><th class="grp">Kosten</th><th class="grp">Ergebnis</th></tr>
-<tr><th>Modell</th><th>Hardware</th><th>Dauer</th><th>Token</th><th>max. Token/s</th><th>Token</th><th>max. Token/s</th><th>via API</th><th>Prompt erfüllt</th></tr>
+<tr><th class="grp" colspan="2">Setup</th><th class="grp">Zeit</th><th class="grp" colspan="2">Lesen (Prompt)</th><th class="grp" colspan="2">Schreiben (Antwort)</th><th class="grp">Kosten</th><th class="grp" colspan="2">Ergebnis</th></tr>
+<tr><th>Modell</th><th>Hardware</th><th>Dauer</th><th>Token</th><th>max. Token/s</th><th>Token</th><th>max. Token/s</th><th>via API</th><th>Code-Zeilen</th><th>Prompt erfüllt</th></tr>
 </thead><tbody>{''.join(trs)}</tbody></table>
 <div class="legende"><span><i style="background:var(--honig)"></i>lokal (eigene Hardware)</span><span><i style="background:var(--cloud)"></i>Cloud (Anthropic API)</span>
 <span>Dauer: erster Prompt bis letzte Antwort · Lesen inkl. Cache-Treffer · Schreiben inkl. Denk-Token · Cloud-Raten inkl. Netz- und Wartezeit</span></div>
@@ -420,6 +425,7 @@ def html_neutralitaet():
     <li><strong>Claude Opus 5.5 (98 % → 96,5 %):</strong> F2 auf 🟡 (−1,5 Pkt., Wasser-Lagerzahl <code>S.waterRes</code> ebenfalls nur Pool-Zähler). Außerdem nicht gewichtet (Abschnitt G): Königin als eigenes Agenten-Objekt.</li>
     <li><strong>Qwen4-35B-A3B (88 % → 88,5 %):</strong> A3 auf ✅ (+0,5 Pkt., Verweis am Dateikopf Z. 8 + voller Modulplan am Script-Beginn; vorher unverhältnismäßig streng).</li>
     <li><strong>Reaktion von Claude Opus 5.5:</strong> Als Opus 5.5 den Commit der Zweitprüfung im Repo bemerkte, bestätigte er die um 2–4 Prozentpunkte zu milde Bewertung für Sonnet und Opus und bot an, die Punkte entsprechend nachzujustieren.</li>
+    <li><strong>Vergessene API-Kostenzusammenfassung:</strong> Obwohl die umgerechneten API-Kosten bereits im ursprünglichen Auftrag verlangt waren, ließ Opus 5.5 die detaillierte Kostenzusammenfassung (Aufschlüsselung nach Token-Art, USD/EUR und Gesamtsumme) zunächst weg und reichte sie erst nach expliziter Nachfrage nach (Commit <code>825e8f4</code>).</li>
   </ul>
 </div>"""
 
@@ -457,6 +463,7 @@ def html_kosten(rows, summe):
 def main():
     laeufe = json.load(open(sys.argv[1]))
     out_dir = Path(sys.argv[1]).resolve().parent
+    root = out_dir.parent
     rows = []
     for l in laeufe:
         fn = {"pi": pi_lauf, "claude": claude_lauf, "antigravity": antigravity_lauf}[l["quelle"]]
@@ -465,11 +472,19 @@ def main():
         r["qualitaet"] = l.get("qualitaet", "")
         r["status"] = l.get("status", "")
         r["bewertung"] = l.get("bewertung", "")
+        ep = root / "ergebnisse" / r["datei_ergebnis"] if r["datei_ergebnis"] else None
+        if ep and ep.exists():
+            data = ep.read_bytes()
+            r["zeilen"] = data.count(b"\n") + (0 if data.endswith(b"\n") else 1)
+            r["bytes"] = len(data)
+        else:
+            r["zeilen"] = 0
+            r["bytes"] = 0
         rows.append(r)
 
     felder = ["name", "modell", "agent", "engine", "gpu", "denken", "aufrufe", "dauer_s", "modellzeit_s",
               "gelesen", "neu", "cache", "prefill_max", "geschrieben", "denk", "decode_max", "decode_median",
-              "kosten_usd", "qualitaet", "status", "datei_ergebnis"]
+              "kosten_usd", "zeilen", "bytes", "qualitaet", "status", "datei_ergebnis"]
     with open(out_dir / "messwerte.csv", "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=felder, extrasaction="ignore")
         w.writeheader()
@@ -477,8 +492,8 @@ def main():
             w.writerow({k: (round(v, 3) if isinstance(v, float) else v) for k, v in r.items()})
 
     kopf = ("| Modell | Agent · Engine | GPU | Denken | Dauer | Lesen gesamt (davon Cache) | max. Lesen t/s "
-            "| Schreiben (davon Denken) | max. Schreiben t/s | Kosten via API | Erfüllung Prompt |")
-    trenn = "|" + "---|" * 11
+            "| Schreiben (davon Denken) | max. Schreiben t/s | Kosten via API | Code-Zeilen | Erfüllung Prompt |")
+    trenn = "|" + "---|" * 12
     md = [kopf, trenn]
     for r in rows:
         cache_pct = 100 * r["cache"] / r["gelesen"] if r["gelesen"] else 0
@@ -486,12 +501,11 @@ def main():
         k_txt = "0 $ (lokal)" if lokal else ("–" if r["kosten_usd"] is None else f"{r['kosten_usd']:.2f} $".replace('.', ','))
         dk_txt = tok(r["denk"]) if r["denk"] is not None else "inkl. Denken"
         md.append("| **{modell}** | {agent} · {engine} | {gpu} | {denken} | {dauer} | {les} ({cp:.0f} %) | {pre} "
-                  "| {sch} ({dk}) | {dec} | {k} | {q} |".format(q=r["qualitaet"] or r["status"] or "–",
+                  "| {sch} ({dk}) | {dec} | {k} | {loc} | {q} |".format(q=r["qualitaet"] or r["status"] or "–",
                       modell=r["modell"], agent=r["agent"], engine=r["engine"], gpu=r["gpu"], denken=r["denken"],
                       dauer=mmss(r["dauer_s"]), les=tok(r["gelesen"]), cp=cache_pct, pre=rate(r["prefill_max"]),
-                      sch=tok(r["geschrieben"]), dk=dk_txt, dec=rate(r["decode_max"]), k=k_txt))
+                      sch=tok(r["geschrieben"]), dk=dk_txt, dec=rate(r["decode_max"]), k=k_txt, loc=rate(r["zeilen"])))
     (out_dir / "tabelle.md").write_text("\n".join(md) + "\n")
-    root = out_dir.parent
     gruppen, punkte, md_pruef = pruefmatrix(rows, root)
     (out_dir / "pruefpunkte.md").write_text(md_pruef + "\n")
     readme = root / "README.md"
